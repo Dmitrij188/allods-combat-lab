@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проблема цифр — Allods Combat Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#11141b;--panel:#1b202b;--line:#343c4b;--ink:#eef1f7;--muted:#a6afbf;--gold:#e5b970;--blue:#79bce8;--purple:#b49ae8;--red:#e58f7a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main,header{max-width:1120px;margin:auto;padding:28px 24px}header{padding-top:56px;padding-bottom:12px}h1{font-size:clamp(36px,6vw,66px);line-height:1.04;margin:16px 0;letter-spacing:-.04em}h2{font-size:26px;margin:0 0 8px}p{margin:8px 0 18px}.muted,small{color:var(--muted)}.eyebrow{letter-spacing:.13em;color:var(--gold);font-size:12px;font-weight:700;text-transform:uppercase}nav{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:8px 14px;border-radius:8px}section{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:24px;margin:0 0 24px;scroll-margin-top:16px}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:20px 0}label{display:block;color:var(--muted);font-size:14px}output{color:var(--ink);font-weight:700;float:right}input[type=range]{width:100%;accent-color:var(--gold);display:block;margin:10px 0}select{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:20px 0}.metric{border:1px solid var(--line);padding:14px;border-radius:9px}.metric b{display:block;font-size:clamp(20px,3vw,30px);font-variant-numeric:tabular-nums}.chart{width:100%;height:auto;display:block;background:var(--bg);border-radius:10px}.chart text{fill:var(--muted);font-size:12px}.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--muted);margin:10px 0}.swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.note{border-left:3px solid var(--gold);padding-left:12px;color:var(--muted);font-size:14px}footer{color:var(--muted);font-size:13px;padding:0 24px 40px;max-width:1120px;margin:auto}a{color:var(--blue)}@media(max-width:550px){section{padding:16px}main,header{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Allods Combat Lab / исследовательский прототип</div><h1>Проблема цифр</h1><p>Как правила боевой системы меняют игровой опыт. Интерактивные математические модели для исследования комбат-дизайна Аллодов Онлайн.</p><p class="note">Все параметры на этой странице условные. Это не симулятор реального клиента игры и не доказательство исторических изменений.</p><nav aria-label="Модули"><a href="#balance">01 · Баланс</a><a href="#mana">02 · Мана</a><a href="#pacing">03 · Темп боя</a></nav></header>
+<main>
+<section id="balance"><div class="eyebrow">01 / Balance design</div><h2>Одинаковый результат, разные классы</h2><p class="muted">Три профиля нанесения урона. На полном интервале 60 секунд суммарный урон одинаков, но на коротких интервалах различается.</p>
+<div class="controls"><label>Длительность боя <output id="bout"></output><input id="bt" type="range" min="1" max="60" value="60"></label><label>Представление<select id="bm"><option value="sum">Накопленный урон</option><option value="dps">Урон за секунду</option></select></label></div>
+<svg id="bc" class="chart" viewBox="0 0 800 320" role="img" aria-label="График трех профилей урона"></svg>
+<div class="legend"><span><i class="swatch" style="background:var(--red)"></i>Бурст</span><span><i class="swatch" style="background:var(--purple)"></i>Нарастающий урон</span><span><i class="swatch" style="background:var(--blue)"></i>Стабильный урон</span></div><div class="metrics" id="bmetrics"></div>
+<p class="note">Бурст: 50 000 урона каждую из первых двух секунд каждого десятисекундного цикла. Нарастающий профиль: линейный рост от 2 000 до 18 000 за секунду. Стабильный: 10 000 за секунду. Все три дают 600 000 за 60 секунд. Равный урон за фиксированный интервал не гарантирует равный баланс в PvP или PvE.</p></section>
+<section id="mana"><div class="eyebrow">02 / Resource economy</div><h2>Цена непрерывной атаки</h2><p class="muted">Меняйте запас маны, стоимость действия и регенерацию. Модель показывает момент истощения при неизменной интенсивности.</p>
+<div class="controls"><label>Запас маны <output id="mout"></output><input id="mp" type="range" min="1000" max="20000" step="500" value="10000"></label><label>Стоимость умения <output id="cout"></output><input id="mc" type="range" min="50" max="500" step="25" value="250"></label><label>Регенерация в секунду <output id="rout"></output><input id="mr" type="range" min="0" max="300" step="10" value="100"></label><label>Умений в минуту <output id="aout"></output><input id="ma" type="range" min="10" max="90" step="5" value="60"></label></div>
+<svg id="mchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График остатка маны"></svg><div class="metrics" id="mmetrics"></div><p class="note">Непрерывное приближение: M(t) = max(0, min(Mmax, Mmax − (C × APM / 60 − R) × t)). После истощения прежняя интенсивность невозможна. Реальные дискретные затраты, восстановление и смена ротации не моделируются.</p></section>
+<section id="pacing"><div class="eyebrow">03 / Combat pacing</div><h2>Что меняет глобальный кулдаун?</h2><p class="muted">Сравнение теоретических интервалов между действиями. Каждая ячейка — одно окно глобального кулдауна.</p>
+<div class="controls"><label>GCD, сек. <output id="gout"></output><input id="gc" type="range" min="0.75" max="3" step="0.25" value="1.5"></label><label>Длительность отрезка, сек. <output id="tout"></output><input id="gt" type="range" min="5" max="30" step="5" value="15"></label></div>
+<svg id="gchart" class="chart" viewBox="0 0 800 200" role="img" aria-label="Шкала глобального кулдауна"></svg><div class="metrics" id="gmetrics"></div><p class="note">Теоретическая пропускная способность: 60 / GCD. Касты, задержки сети, перемещения, собственные КД и действия вне GCD исключены. Это не измерение фактического APM.</p></section>
+</main><footer>Версия 0.1 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const val=id=>Number($(id).value);
+const fmt=(n,d=0)=>n.toLocaleString('ru-RU',{maximumFractionDigits:d});
+const metric=(label,value)=>'<div class="metric"><small>'+label+'</small><b>'+value+'</b></div>';
+const colors=['#e58f7a','#b49ae8','#79bce8'];
+const L=74,R=780,T=20,B=275;
+const sx=(x,max)=>L+(R-L)*x/max;
+const sy=(y,max)=>B-(B-T)*y/max;
+function axes(maxX,maxY,ylabel,xstep){
+ let s='<path d="M'+L+' '+T+'V'+B+'H'+R+'" stroke="#566174" fill="none"/>';
+ for(let i=0;i<=4;i++){let y=maxY*i/4,py=sy(y,maxY);s+='<path d="M'+L+' '+py+'H'+R+'" stroke="#343c4b" stroke-dasharray="4 5"/><text x="'+(L-8)+'" y="'+(py+4)+'" text-anchor="end">'+ylabel(y)+'</text>';}
+ for(let x=0;x<=maxX;x+=xstep)s+='<text x="'+sx(x,maxX)+'" y="298" text-anchor="middle">'+x+' с</text>';
+ return s;
+}
+function graph(points,maxX,maxY,color,step=false){let d='';points.forEach(([x,y],i)=>{const a=sx(x,maxX),b=sy(y,maxY);d+=(i===0?'M'+a+' '+b:step?'H'+a+'V'+b:'L'+a+' '+b)+' ';});return '<path d="'+d+'" stroke="'+color+'" stroke-width="3" fill="none" stroke-linejoin="round"/>';}
+function damage(i,k){return k===0?(i%10<2?50000:0):k===1?2000+16000*i/59:10000}
+function balance(){const t=val('bt'),mode=$('bm').value; $('bout').textContent=t+' с';let maxY=mode==='sum'?600000:50000,s=axes(60,maxY,y=>fmt(y/1000)+'к',10),m='';
+ ['Бурст','Нарастающий','Стабильный'].forEach((name,k)=>{let sum=0,pts=mode==='sum'?[[0,0]]:[[0,damage(0,k)]];for(let i=0;i<t;i++){sum+=damage(i,k);pts.push([i+1,mode==='sum'?sum:damage(Math.min(i+1,t-1),k)]);}s+=graph(pts,60,maxY,colors[k],mode==='dps');m+=metric(name,fmt(sum));});$('bc').innerHTML=s;$('bmetrics').innerHTML=m;}
+function mana(){const mp=val('mp'),c=val('mc'),r=val('mr'),a=val('ma'),drain=c*a/60-r,oom=drain>0?mp/drain:Infinity;[['mout',mp],['cout',c],['rout',r],['aout',a]].forEach(([id,n])=>$(id).textContent=fmt(n));let s=axes(120,mp,y=>fmt(y),30);s+=graph(Array.from({length:121},(_,i)=>[i,Math.max(0,Math.min(mp,mp-drain*i))]),120,mp,colors[2]);if(oom<=120)s+='<path d="M'+sx(oom,120)+' '+T+'V'+B+'" stroke="'+colors[0]+'" stroke-dasharray="5 5"/>'; $('mchart').innerHTML=s;$('mmetrics').innerHTML=metric('Чистый расход / с',fmt(drain,1))+metric('Время до истощения',Number.isFinite(oom)?fmt(oom,1)+' с':'Не истощается')+metric('Устойчивый APM',fmt(r*60/c,1));}
+function pacing(){const g=val('gc'),t=val('gt');$('gout').textContent=fmt(g,2);$('tout').textContent=t;let s='';[g,1].forEach((v,i)=>{const y=35+i*80;s+='<text x="20" y="'+(y-10)+'">GCD '+fmt(v,2)+' с</text>';for(let j=0;j<Math.ceil(t/v);j++){let x=20+j*v/t*760,w=Math.min(v,t-j*v)/t*760;s+='<rect x="'+x+'" y="'+y+'" width="'+Math.max(1,w-2)+'" height="28" rx="3" fill="'+(i?colors[0]:colors[2])+'"/>';}});$('gchart').innerHTML=s;$('gmetrics').innerHTML=metric('Теоретический APM',fmt(60/g,1))+metric('Начатых действий за отрезок',fmt(Math.ceil(t/g)))+metric('Относительно GCD 1 с',fmt((1/g-1)*100,1)+'%');}
+['bt','bm'].forEach(id=>$(id).addEventListener('input',balance));['mp','mc','mr','ma'].forEach(id=>$(id).addEventListener('input',mana));['gc','gt'].forEach(id=>$(id).addEventListener('input',pacing));balance();mana();pacing();
+</script></body></html>
