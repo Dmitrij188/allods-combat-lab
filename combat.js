@@ -80,7 +80,7 @@ log(d,tag(d,f)+' · '+f.last);}
 function policy(d,f,t){if(!alive(f)||!alive(t))return null;const h=f.hp/f.s.hp,m=manaOn(d.v)?f.mp/f.s.mp:1,choices=[];if(t.cast&&t.cast.end>clock)choices.push('interrupt','stun');if(h<.38&&f.guard<=clock)choices.push('guard');if(h<.58)choices.push('heal');if(manaOn(d.v)&&m<.30)choices.push('mana');if(t.buff>clock&&f.guard<=clock)choices.push('guard');if(h<.72&&f.guard<=clock)choices.push('guard');if(f.buff<=clock&&h>.3&&(!manaOn(d.v)||m>.30))choices.push('buff');if(d.v==='new'&&f.classResource===CLASS_MAX&&t.guard<=clock)choices.push('heavy','shortdot');if(!t.dots.shortdot&&t.guard<=clock)choices.push('shortdot');if(!t.dots.longdot&&(d.v!=='new'||f.classResource<=CLASS_MAX-2))choices.push('longdot');if(t.guard<=clock)choices.push('heavy','stun');choices.push('bolt','heavy');return choices.find(k=>can(d,f,k))||null;}
 function settle(d){if(!d.done&&(!alive(d.p)||!alive(d.e)||clock>=180)){d.done=!alive(d.p)&&!alive(d.e)?'Ничья':!alive(d.e)?'Победа игрока':!alive(d.p)?'Победа цели':'Лимит времени';d.finished=clock;log(d,d.done);}}
 function tickDuel(d,forceAuto=false){if(d.done)return;for(const f of [d.p,d.e]){if(manaOn(d.v)){f.mp=Math.min(f.s.mp,f.mp+f.s.regen*dt);if(f.mp<300)f.oom+=dt;}if(d.v==='new'&&clock-f.lastActive>3)f.resolve=cl(f.resolve-11*dt,0,100);}
-const order=Math.round(clock/dt)%2?[[d.p,d.e],[d.e,d.p]]:[[d.e,d.p],[d.p,d.e]];
+const order=rng(d)<.5?[[d.p,d.e],[d.e,d.p]]:[[d.e,d.p],[d.p,d.e]];
 for(const [f,t] of order){if(!alive(f)||!alive(t))break;tickDots(d,f,t);}settle(d);if(d.done)return;
 for(const [f,t] of order){if(!alive(f)||!alive(t))break;finish(d,f,t);}settle(d);if(d.done)return;
 const pk=(forceAuto||E(d.v+'auto').checked)?policy(d,d.p,d.e):d.p.queue,ek=policy(d,d.e,d.p);
