@@ -165,6 +165,41 @@
 #battle .stat-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #battle .stat-actions button{font-size:11px;padding:6px 8px}
 @media(max-width:680px){#battle #statdialogbody{grid-template-columns:1fr;padding:12px}#battle .stat-dialog-header,#battle .stat-dialog-footer{padding:12px}#battle .stat-row{grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr)}}
+
+/* Compact MMORPG unit frames. Existing status IDs and combat timers retained. */
+#battle .arena{padding:10px;background:#151c25}
+#battle .fighters{gap:clamp(8px,1.1vw,18px);align-items:start}
+#battle .unit-frame{min-width:0;padding:8px;background:#101721;border:1px solid #34404e;border-radius:7px}
+#battle .unit-header{display:grid;grid-template-columns:clamp(40px,3.8vw,64px) minmax(0,1fr);gap:8px;align-items:center}
+#battle .unit-portrait{aspect-ratio:1;border:2px solid #c3a16c;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #2b3038;position:relative}
+#battle .unit-target .unit-portrait{border-color:#b97873}
+#battle .unit-portrait.defeated{filter:grayscale(1);opacity:.5}
+#battle .unit-portrait svg{display:block;width:100%;height:100%;max-height:none}
+#battle .unit-vitals{min-width:0;display:grid;gap:4px}
+#battle .unit-name{color:#e6cc9a;font-size:12px;line-height:1.3;font-weight:650;overflow-wrap:anywhere}
+#battle .unit-target .unit-name{color:#e58b80}
+#battle .unit-meter{position:relative;min-width:0}
+#battle .unit-meter .track{height:20px;margin:0;border:1px solid #4d5964;border-radius:4px;background:#29313d;box-shadow:inset 0 1px 3px #0007}
+#battle .unit-vitals .unit-meter:last-child .track{height:16px}
+#battle .unit-meter-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 5px;color:#f5f7fb;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;pointer-events:none;font-size:10px;font-variant-numeric:tabular-nums}
+#battle .unit-meter-label b{font-size:10px;font-weight:650}
+#battle .unit-resources{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:end;margin-top:8px}
+#battle .unit-resource{flex:1 1 74px;min-width:0}
+#battle .unit-resource .fighter-label{font-size:10px;line-height:1.2;flex-wrap:wrap;color:#bec8d8}
+#battle .unit-resource .class-pips{margin:3px 0 0;gap:3px}
+#battle .unit-resource .class-pips span{height:9px;border-color:#4c5265}
+#battle .unit-resource .class-pips span.full{background:var(--resource-color);border-color:var(--resource-color)}
+#battle .unit-resource .track{height:14px}
+#battle .unit-frame .unit-effects{min-height:34px;margin-top:7px;margin-bottom:6px;gap:4px}
+#battle .unit-frame .unit-gcd{margin-top:5px}
+#battle .unit-gcd .gcd-track{height:3px;border:0;margin:0}
+#battle .unit-gcd .unit-meter-label{position:static;color:#9da9ba;font-size:9px;text-shadow:none;padding:2px 0 0}
+#battle .unit-gcd .unit-meter-label b{font-size:9px}
+#battle .unit-frame .castbar{margin:4px 0 0;min-height:24px}
+#battle .unit-frame .cast-label{font-size:10px}
+#battle .unit-frame .cast-track{height:8px;margin-top:2px}
+@media(min-width:821px) and (max-width:1250px){#battle .unit-frame{padding:5px}#battle .unit-header{grid-template-columns:36px minmax(0,1fr);gap:5px}#battle .unit-meter-label{font-size:9px;padding:0 3px}#battle .unit-meter-label b{font-size:9px}#battle .unit-vitals .unit-meter-label span{display:none}#battle .unit-vitals .unit-meter-label{justify-content:center}}
+@media(max-width:500px){#battle .arena{padding:5px}#battle .fighters{gap:6px}#battle .unit-frame{padding:5px}#battle .unit-header{grid-template-columns:34px minmax(0,1fr);gap:5px}#battle .unit-name{font-size:10px}#battle .unit-vitals .unit-meter-label span{display:none}#battle .unit-vitals .unit-meter-label{justify-content:center;padding:0 2px}#battle .unit-meter-label b{font-size:9px}#battle .unit-resources{gap:4px}#battle .unit-resource{flex-basis:65px}}
 </style>
 <p class="mini">Условная симуляция, не точная копия клиента. <a href="https://github.com/Dmitrij188/allods-combat-lab/blob/main/MODEL.md">Параметры и ограничения модели</a>.</p>
 <div class="battle-controls"><div class="controls">
@@ -191,7 +226,7 @@
 <div class="controls"><label>Запас маны <output id="mout"></output><input id="mp" type="range" min="1000" max="20000" step="500" value="10000"></label><label>Стоимость умения <output id="cout"></output><input id="mc" type="range" min="50" max="500" step="25" value="250"></label><label>Регенерация в секунду <output id="rout"></output><input id="mr" type="range" min="0" max="300" step="10" value="100"></label><label>Умений в минуту <output id="aout"></output><input id="ma" type="range" min="10" max="90" step="5" value="60"></label></div>
 <svg id="mchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График остатка маны"></svg><div class="metrics" id="mmetrics"></div></section>
 </details>
-</main><footer>Версия 0.21 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
+</main><footer>Версия 0.22 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -215,4 +250,4 @@ function balance(){const t=val('bt'),mode=$('bm').value; $('bout').textContent=t
 function mana(){const mp=val('mp'),c=val('mc'),r=val('mr'),a=val('ma'),drain=c*a/60-r,oom=drain>0?mp/drain:Infinity;[['mout',mp],['cout',c],['rout',r],['aout',a]].forEach(([id,n])=>$(id).textContent=fmt(n));let s=axes(120,mp,y=>fmt(y),30);s+=graph(Array.from({length:121},(_,i)=>[i,Math.max(0,Math.min(mp,mp-drain*i))]),120,mp,colors[2]);if(oom<=120)s+='<path d="M'+sx(oom,120)+' '+T+'V'+B+'" stroke="'+colors[0]+'" stroke-dasharray="5 5"/>'; $('mchart').innerHTML=s;$('mmetrics').innerHTML=metric('Чистый расход / с',fmt(drain,1))+metric('Время до истощения',Number.isFinite(oom)?fmt(oom,1)+' с':'Не истощается')+metric('Устойчивый APM',fmt(r*60/c,1));}
 ['bt','bm'].forEach(id=>$(id).addEventListener('input',balance));['mp','mc','mr','ma'].forEach(id=>$(id).addEventListener('input',mana));balance();mana();
 const battle=$('battle'),fullButton=$('simfullscreen');function syncFull(){const active=document.fullscreenElement===battle||battle.classList.contains('expanded');fullButton.textContent=active?'Выйти из полноэкранного режима':'На весь экран';fullButton.setAttribute('aria-pressed',String(active));}fullButton.addEventListener('click',async()=>{if(document.fullscreenElement===battle){await document.exitFullscreen();return;}if(battle.classList.contains('expanded')){battle.classList.remove('expanded');syncFull();return;}try{if(!battle.requestFullscreen)throw Error('Unsupported');await battle.requestFullscreen();}catch{battle.classList.add('expanded');syncFull();}});document.addEventListener('fullscreenchange',syncFull);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&battle.classList.contains('expanded')){battle.classList.remove('expanded');syncFull();}});
-</script><script src="classes.js?v=0.19"></script><script src="combat-class.js?v=0.21"></script></body></html>
+</script><script src="classes.js?v=0.19"></script><script src="combat-class.js?v=0.22"></script></body></html>
