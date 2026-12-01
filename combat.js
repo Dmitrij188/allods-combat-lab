@@ -1,7 +1,7 @@
 /* Experimental combat engine. Times in seconds, HP and mana in model units. */
 (function(){
 'use strict';
-const E=id=>document.getElementById(id),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),fmt=(x,n=0)=>Number(x).toLocaleString('ru-RU',{maximumFractionDigits:n}),pct=x=>fmt(x*100,1)+'%',dt=.25;
+const E=id=>document.getElementById(id),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),fmt=(x,n=0)=>Number(x).toLocaleString('ru-RU',{maximumFractionDigits:n}),pct=x=>fmt(x*100,1)+'%',STEP=.25,EPS=1e-8,LIMIT=180;
 const CLASS_MAX=5;
 const DAMAGE_VARIANCE=.20;
 const skills={
@@ -23,7 +23,7 @@ old:{balanced:ob,attack:{...ob,hp:90000,power:1.13,hit:60,pen:70,luck:70,evasion
 new:{balanced:nb,attack:{...nb,master:.50,resolve:.82,brut:.60,luck:.22,armor:.15,inst:.14,caution:.18,vital:.18,rage:.65},tank:{...nb,master:.34,resolve:.54,brut:.40,luck:.12,armor:.32,inst:.30,caution:.43,vital:.38,will:.25},sustain:{...nb,master:.38,resolve:.59,brut:.44,luck:.14,vital:.40,blood:.05,will:.15}}
 };
 const names={balanced:'Сбалансированный',attack:'Атакующий',tank:'Защитный',sustain:'Ресурсный'},vs=['old','new'];
-let clock=0,duels={},history=[],timer=null,running=false,batch=null,previousSeed=null,carry=0,lastFrame=null,arenaBuilt={};
+let clock=0,duels={},history=[],timer=null,running=false,batch=null,previousSeed=null,lastFrame=null,arenaBuilt={},nextSample=.5,runSpeed=1;
 function newSeed(){let x;do{x=(typeof crypto!=='undefined'&&crypto.getRandomValues)?crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*4294967296)>>>0;}while(x===previousSeed);previousSeed=x;return x;}
 const opts=v=>Object.entries(names).map(([k,n])=>'<option value="'+k+'">'+(v==='new'&&k==='sustain'?'Исцеление и выживаемость':n)+'</option>').join('');
 const statText=(s,v)=>v==='old'?'Разум ×'+fmt(s.power,2)+' · Выносливость (HP) '+fmt(s.hp)+' · Мудрость (мана) '+fmt(s.mp)+' · Регенерация '+fmt(s.regen)+' / с · Интуиция '+s.hit+' · Дух '+s.pen+' · Удача '+s.luck+' · Проворство '+s.evasion+' · Сопротивление '+s.resist+' · Инстинкт '+s.inst+' · Воля '+s.will+' · Упорство '+s.control+' · Ярость '+s.rage:'Могущество ×'+fmt(s.power,2)+' · Базовое HP от выносливости '+fmt(s.hp)+' · Мастерство '+pct(s.master)+' · Решимость '+pct(s.resolve)+' · Беспощадность '+pct(s.brut)+' · Удача '+pct(s.luck)+' · Снижение защитой '+pct(s.armor)+' · Инстинкт '+pct(s.inst)+' · Осторожность '+pct(s.caution)+' · Живучесть '+pct(s.vital)+' · Кровожадность '+pct(s.blood)+' · Ярость '+pct(s.rage)+' · Воля '+pct(s.will);
@@ -75,9 +75,9 @@ E('simduels').innerHTML=vs.map(v=>'<div class="duel '+v+'"><h3>'+(v==='old'?'Д�
 E('simskillsref').innerHTML=Object.entries(skills).map(([k,a])=>'<tr><td>'+a.n+'</td><td>'+skillEffect(k,a)+'</td><td>'+a.cast+'</td><td>'+a.cd+'</td><td>'+a.cost+'</td><td>'+(a.generate?'+'+a.generate:a.consume?'−'+a.consume:'—')+'</td></tr>').join('');
 }
 function fighter(v,k){const s=presets[v][k]||presets[v].balanced;return {s,hp:s.hp,mp:manaOn(v)?s.mp:0,classResource:0,classGenerated:0,classSpent:0,resolve:0,wounds:0,dots:{},dotDamage:0,gcd:0,cd:{},cast:null,guard:0,buff:0,stun:0,queue:null,lastActive:-100,damage:0,healed:0,spent:0,actions:0,misses:0,crits:0,interrupts:0,oom:0,last:'Готов'};}
-function fresh(v,seed,setup=null,silent=false){return {v,p:fighter(v,setup?setup.p:E(v+'p').value),e:fighter(v,setup?setup.e:E(v+'e').value),log:[],seed,initialSeed:seed,silent,done:null};}
+function fresh(v,seed,setup=null,silent=false){return {v,p:fighter(v,setup?setup.p:E(v+'p').value),e:fighter(v,setup?setup.e:E(v+'e').value),log:[],seed,initialSeed:seed,silent,done:null,time:0,next:0};}
 function pause(){if(timer!==null)cancelAnimationFrame(timer);timer=null;lastFrame=null;running=false;}
-function reset(){cancelBatch();pause();clock=0;carry=0;arenaBuilt={};const seed=newSeed();duels={old:fresh('old',seed),new:fresh('new',seed)};history=[];sample();render();}
+function reset(){cancelBatch();pause();clock=0;nextSample=.5;arenaBuilt={};const seed=newSeed();duels={old:fresh('old',seed),new:fresh('new',seed)};history=[];sample();render();}
 function rng(d){d.seed=(Math.imul(d.seed,1664525)+1013904223)>>>0;return d.seed/4294967296;}
 function log(d,t){if(d.silent)return;d.log.unshift(fmt(clock,2)+' с · '+t);if(d.log.length>150)d.log.length=150;}
 const alive=f=>f.hp>1e-8,tag=(d,f)=>f===d.p?'Игрок':'Цель';
@@ -118,18 +118,43 @@ if(d.v==='new'&&a.generate){const gained=Math.min(CLASS_MAX-f.classResource,a.ge
 log(d,tag(d,f)+' · '+f.last);}
 function policy(d,f,t){if(!alive(f)||!alive(t))return null;const h=f.hp/f.s.hp,m=manaOn(d.v)?f.mp/f.s.mp:1,choices=[];if(t.cast&&t.cast.end>clock)choices.push('interrupt','stun');if(h<.38&&f.guard<=clock)choices.push('guard');if(h<.58)choices.push('heal');if(manaOn(d.v)&&m<.30)choices.push('mana');if(t.buff>clock&&f.guard<=clock)choices.push('guard');if(h<.72&&f.guard<=clock)choices.push('guard');if(f.buff<=clock&&h>.3&&(!manaOn(d.v)||m>.30))choices.push('buff');if(d.v==='new'&&f.classResource===CLASS_MAX&&t.guard<=clock)choices.push('heavy','shortdot');if(!t.dots.shortdot&&t.guard<=clock)choices.push('shortdot');if(!t.dots.longdot&&(d.v!=='new'||f.classResource<=CLASS_MAX-2))choices.push('longdot');if(t.guard<=clock)choices.push('heavy','stun');choices.push('bolt','heavy');return choices.find(k=>can(d,f,k))||null;}
 function settle(d){if(!d.done&&(!alive(d.p)||!alive(d.e)||clock>=180)){d.done=!alive(d.p)&&!alive(d.e)?'Ничья':!alive(d.e)?'Победа игрока':!alive(d.p)?'Победа цели':'Лимит времени';d.finished=clock;log(d,d.done);}}
-function tickDuel(d,forceAuto=false){if(d.done)return;for(const f of [d.p,d.e]){if(manaOn(d.v)){f.mp=Math.min(f.s.mp,f.mp+f.s.regen*dt);if(f.mp<300)f.oom+=dt;}if(d.v==='new'&&clock-f.lastActive>3)f.resolve=cl(f.resolve-11*dt,0,100);}
+// Event calendar: independent deadlines per duel; display clock is not a scheduling grid.
+function projected(d,f,t){const elapsed=Math.max(0,t-d.time);
+return {mp:manaOn(d.v)?Math.min(f.s.mp,f.mp+f.s.regen*elapsed):0,
+resolve:d.v==='new'?cl(f.resolve-11*Math.max(0,t-Math.max(d.time,f.lastActive+3)),0,100):f.resolve};}
+function integrate(d,t){const elapsed=Math.max(0,t-d.time);for(const f of [d.p,d.e]){const p=projected(d,f,t);if(manaOn(d.v)){if(f.mp<300)f.oom+=Math.min(elapsed,f.s.regen>0?(300-f.mp)/f.s.regen:elapsed);f.mp=p.mp;}if(d.v==='new')f.resolve=p.resolve;}d.time=t;}
+function nextDeadline(d){if(d.done)return Infinity;let next=LIMIT;const at=t=>{if(Number.isFinite(t)&&t>d.time+EPS&&t<next)next=t;};
+for(const f of [d.p,d.e]){
+at(f.gcd);at(f.stun);at(f.guard);at(f.buff);if(f.cast)at(f.cast.end);
+for(const t of Object.values(f.cd))at(t);for(const dot of Object.values(f.dots))at(dot.next);
+if(manaOn(d.v)&&f.s.regen>0){for(const cost of [...Object.values(skills).map(a=>a.cost),.3*f.s.mp])if(f.mp+EPS<cost&&cost<=f.s.mp)at(d.time+(cost-f.mp)/f.s.regen);}
+}
+return next;}
+function eventAt(d,t,forceAuto=false){if(d.done)return;const saved=clock;clock=t;try{
+integrate(d,t);
 const order=rng(d)<.5?[[d.p,d.e],[d.e,d.p]]:[[d.e,d.p],[d.p,d.e]];
-for(const [f,t] of order){if(!alive(f)||!alive(t))break;tickDots(d,f,t);}settle(d);if(d.done)return;
-for(const [f,t] of order){if(!alive(f)||!alive(t))break;finish(d,f,t);}settle(d);if(d.done)return;
+// Equal-time events: periodic effects, completed casts, decisions, instant effects.
+for(const [f,target] of order){if(!alive(f)||!alive(target))break;tickDots(d,f,target);}settle(d);if(d.done)return;
+for(const [f,target] of order){if(!alive(f)||!alive(target))break;finish(d,f,target);}settle(d);if(d.done)return;
 const pk=(forceAuto||E(d.v+'auto').checked)?policy(d,d.p,d.e):d.p.queue,ek=policy(d,d.e,d.p);
 if(pk&&start(d,d.p,pk))d.p.queue=null;if(ek)start(d,d.e,ek);
-for(const [f,t] of order){if(!alive(f)||!alive(t))break;finish(d,f,t);}settle(d);}
+for(const [f,target] of order){if(!alive(f)||!alive(target))break;finish(d,f,target);}settle(d);
+}finally{d.next=nextDeadline(d);clock=saved;}}
+function advanceDuel(d,target,forceAuto=false){let n=0;while(!d.done&&d.next<=target+EPS){if(++n>10000)throw Error('Event calendar did not advance');eventAt(d,d.next,forceAuto);}return n;}
 function sample(){history.push([clock,...vs.flatMap(v=>[duels[v].p,duels[v].e].map(f=>f.hp/f.s.hp*100))]);}
-function tick(draw=true){if(vs.every(v=>duels[v].done)){pause();if(draw)render();return;}clock=Math.min(180,clock+dt);vs.forEach(v=>tickDuel(duels[v]));if(Math.round(clock/dt)%2===0||vs.every(v=>duels[v].done))sample();if(vs.every(v=>duels[v].done))pause();if(draw)render();}
+function advanceLiveTo(target){target=Math.min(LIMIT,Math.max(clock,target));let changed=false;
+function process(t){for(const v of vs)if(advanceDuel(duels[v],t))changed=true;clock=vs.every(v=>duels[v].done)?Math.max(...vs.map(v=>duels[v].finished)):t;}
+while(nextSample<=target+EPS&&!vs.every(v=>duels[v].done)){process(nextSample);sample();nextSample+=.5;changed=true;}
+if(!vs.every(v=>duels[v].done))process(target);
+if(vs.every(v=>duels[v].done)){if(history[history.length-1]?.[0]!==clock)sample();pause();changed=true;}
+return changed;}
+function tick(draw=true){advanceLiveTo(clock+STEP);if(draw)render();}
 function speed(){return Number(E('simspeed').value)||1;}
-function frame(now){timer=null;if(!running)return;const elapsed=lastFrame===null?0:Math.min(.25,Math.max(0,(now-lastFrame)/1000));lastFrame=now;carry+=elapsed*speed();let changed=false;while(running&&carry+1e-8>=dt){carry=Math.max(0,carry-dt);tick(false);changed=true;}if(!running)carry=0;if(changed)render();else renderVisual();if(running)timer=requestAnimationFrame(frame);}
-function play(){if(batch)return;if(running){pause();render();return;}if(vs.every(v=>duels[v].done))reset();running=true;lastFrame=null;render();timer=requestAnimationFrame(frame);}
+function advanceWall(now){const elapsed=lastFrame===null?0:Math.max(0,(now-lastFrame)/1000);lastFrame=lastFrame===null?now:Math.max(now,lastFrame);return advanceLiveTo(clock+elapsed*runSpeed);}
+function frame(now){timer=null;if(!running)return;const changed=advanceWall(now);if(changed)render();else renderVisual();if(running)timer=requestAnimationFrame(frame);}
+function play(){if(batch)return;if(running){advanceWall(performance.now());pause();render();return;}if(vs.every(v=>duels[v].done))reset();running=true;runSpeed=speed();lastFrame=performance.now();advanceLiveTo(clock);render();if(running)timer=requestAnimationFrame(frame);}
+function wake(d){if(d.done)return;d.next=Math.min(d.next,Math.max(d.time,clock));if(running)advanceDuel(d,clock);}
+function requestSkill(v,k){if(batch||duels[v].done||E(v+'auto').checked||!alive(duels[v].p))return;if(running)advanceWall(performance.now());const d=duels[v];if(d.done||!alive(d.p))return;d.p.queue=k;wake(d);render();}
 
 function bar(id,n,col,thin=false){return '<div class="fighter-label"><span>'+n+'</span><b id="'+id+'value"></b></div><div class="track'+(thin?' gcd-track':'')+'"><div id="'+id+'fill" class="fill" style="width:0%;background:'+col+'"></div></div>';}
 function fx(f,t){const a=[];if(f.guard>t)a.push('Барьер '+fmt(f.guard-t,1)+'с');if(f.buff>t)a.push('Усиление '+fmt(f.buff-t,1)+'с');if(f.stun>t)a.push('Контроль '+fmt(f.stun-t,1)+'с');if(f.wounds>0)a.push('Раны '+fmt(f.wounds));for(const [k,e] of Object.entries(f.dots))a.push(skills[k].n+' '+fmt(Math.max(0,e.end-t),1)+'с');return a.map(t=>'<span class="effect">'+t+'</span>').join('');}
@@ -140,9 +165,9 @@ function putText(id,value){const el=E(id);if(el.textContent!==value)el.textConte
 function putHtml(id,value){const el=E(id);if(el.__lastHtml!==value){el.innerHTML=value;el.__lastHtml=value;}}
 function fill(id,ratio){const el=E(id);const w=cl(ratio,0,1)*100+'%';if(el.style.width!==w)el.style.width=w;}
 function updateBar(id,val,max,unit=''){putText(id+'value',fmt(val,2)+unit);fill(id+'fill',val/max);}
-function actorState(d,f,id,initial){for(const [key,value,max,unit] of [['hp',f.hp,f.s.hp,''],...(manaOn(d.v)?[['mp',f.mp,f.s.mp,'']]:[['resolve',f.resolve,100,'%']])]){const el=E(id+key+'fill');el.style.transitionDuration=initial?'0ms':Math.min(180,250/speed())+'ms';updateBar(id+key,value,max,unit);}
+function actorState(d,f,id,initial){for(const [key,value,max,unit] of [['hp',f.hp,f.s.hp,'']]){const el=E(id+key+'fill');el.style.transitionDuration=initial?'0ms':Math.min(180,250/speed())+'ms';updateBar(id+key,value,max,unit);}
 if(d.v==='new'){putText(id+'resource',f.classResource+' / '+CLASS_MAX);putHtml(id+'pips',Array.from({length:CLASS_MAX},(_,i)=>'<span class="'+(i<f.classResource?'full':'')+'"></span>').join(''));}}
-function actorTime(d,f,id,t){const global=Math.max(0,f.gcd-t);updateBar(id+'global',global,gcd(d.v),' с');const a=f.cast?skills[f.cast.k]:null,remaining=a?Math.max(0,f.cast.end-t):0;E(id+'castbar').className='castbar'+(a?' casting':'');putText(id+'castname',a?a.n:'Каст');putText(id+'casttime',a?fmt(remaining,2)+' с':'—');fill(id+'castfill',a&&a.cast?1-remaining/a.cast:0);putHtml(id+'effects',fx(f,t));}
+function actorTime(d,f,id,t){const q=projected(d,f,t),key=manaOn(d.v)?'mp':'resolve';E(id+key+'fill').style.transitionDuration='0ms';updateBar(id+key,q[key],manaOn(d.v)?f.s.mp:100,manaOn(d.v)?'':'%');const global=Math.max(0,f.gcd-t);updateBar(id+'global',global,gcd(d.v),' с');const a=f.cast?skills[f.cast.k]:null,remaining=a?Math.max(0,f.cast.end-t):0;E(id+'castbar').className='castbar'+(a?' casting':'');putText(id+'castname',a?a.n:'Каст');putText(id+'casttime',a?fmt(remaining,2)+' с':'—');fill(id+'castfill',a&&a.cast?1-remaining/a.cast:0);putHtml(id+'effects',fx(f,t));}
 function fig(x,c,f){return '<g transform="translate('+x+' 0)" opacity="'+(alive(f)?1:.22)+'" fill="'+c+'" stroke="'+c+'" stroke-width="3"><ellipse cx="0" cy="111" rx="33" ry="7" fill="#121720" stroke="none"/><circle cx="0" cy="38" r="13"/><path d="M-14 56H14L21 96H-21Z"/><path d="M-10 92L-15 108M10 92L15 108" stroke-linecap="round"/>'+(f.guard>clock?'<circle cx="0" cy="65" r="41" fill="#79bce8" fill-opacity=".08" stroke="#79bce8" stroke-dasharray="4 3"/>':'')+(f.buff>clock?'<circle cx="0" cy="65" r="33" fill="none" stroke="#e5b970" stroke-dasharray="3 5"/>':'')+'</g>';}
 function updateTile(d,f,k,a,prefix,enemy){const btn=E(prefix+'skill'+k),resourceMissing=manaOn(d.v)?f.mp<a.cost:f.classResource<(a.consume||0);
 if(!enemy)btn.disabled=!!d.done||E(d.v+'auto').checked||!!batch;
@@ -159,12 +184,12 @@ E(v+'stats').innerHTML='<div><b>Персонаж</b><br>'+statText(p.s,v)+'</div
 for(const [k,a] of availableSkills(v)){updateTile(d,p,k,a,v,false);updateTile(d,e,k,a,v+'enemy',true);}
 E(v+'log').innerHTML=d.log.length?d.log.slice(0,25).map(x=>'<div>'+x+'</div>').join(''):'Бой ещё не начался.';}
 function draw(){const xmax=Math.max(10,clock),x=t=>60+t/xmax*710,y=h=>270-h*2.4;let s='<path d="M60 30V270H770" stroke="#566174" fill="none"/>';for(let i=0;i<=100;i+=25)s+='<path d="M60 '+y(i)+'H770" stroke="#343c4b" stroke-dasharray="4 5"/><text x="50" y="'+(y(i)+4)+'" text-anchor="end">'+i+'%</text>';const st=Math.max(5,Math.ceil(xmax/25)*5);for(let t=0;t<=xmax;t+=st)s+='<text x="'+x(t)+'" y="298" text-anchor="middle">'+t+' с</text>';['#d5aa67','#d58b7a','#79bce8','#b49ae8'].forEach((col,i)=>{s+='<path d="'+history.map((h,j)=>(j?'L':'M')+x(h[0])+' '+y(h[i+1])).join(' ')+'" stroke="'+col+'" fill="none" stroke-width="2.5"/>';});E('simchart').innerHTML=s;}
-function renderVisual(){const time=Math.min(180,clock+carry);putText('simclock',fmt(time,2)+' с');for(const v of vs){const d=duels[v],t=d.done?d.finished:time;actorTime(d,d.p,v+'p',t);actorTime(d,d.e,v+'e',t);for(const [k,a] of availableSkills(v)){tileTime(d,d.p,k,a,v,t);tileTime(d,d.e,k,a,v+'enemy',t);}}}
+function renderVisual(){const time=clock;putText('simclock',fmt(time,2)+' с');for(const v of vs){const d=duels[v],t=d.done?d.finished:time;actorTime(d,d.p,v+'p',t);actorTime(d,d.e,v+'e',t);for(const [k,a] of availableSkills(v)){tileTime(d,d.p,k,a,v,t);tileTime(d,d.e,k,a,v+'enemy',t);}}}
 function render(){vs.forEach(v=>renderD(duels[v]));renderVisual();E('simplay').textContent=running?'Пауза':clock?'Продолжить':'Начать бой';E('simstep').disabled=running||!!batch;E('simplay').disabled=!!batch;E('simsummary').innerHTML='<b>Итоги поединков (модель)</b><div class="scroll"><table><thead><tr><th>Показатель</th><th>Старый игрок / цель</th><th>Новый игрок / цель</th></tr></thead><tbody>'+[['Урон','damage'],['В т.ч. периодический','dotDamage'],['Лечение','healed'],['Действия','actions'],['Криты','crits'],['Отражения','misses'],['Прерывания','interrupts'],['Потрачено маны','spent'],['Классовый ресурс получен','classGenerated'],['Классовый ресурс потрачен','classSpent'],['Время ниже 300 маны, с','oom']].map(([n,k])=>'<tr><td>'+n+'</td>'+vs.map(v=>'<td>'+((v==='old'&&(k==='classGenerated'||k==='classSpent')||v==='new'&&(k==='spent'||k==='oom'))?'—':fmt(duels[v].p[k],1)+' / '+fmt(duels[v].e[k],1))+'</td>').join('')+'</tr>').join('')+'<tr><td>Результат / время</td>'+vs.map(v=>'<td>'+(duels[v].done||'В процессе')+' · '+fmt(duels[v].finished??clock,2)+' с</td>').join('')+'</tr></tbody></table></div>';draw();}
 
 function emptyStats(){return {win:0,loss:0,draw:0,timeout:0,durations:[],decisive:[],damage:0,actions:0,healed:0,mana:0,resource:0,hp:0};}
 function addResult(st,d){const key=d.done==='Победа игрока'?'win':d.done==='Победа цели'?'loss':d.done==='Ничья'?'draw':'timeout';st[key]++;st.durations.push(d.finished);if(key==='win'||key==='loss')st.decisive.push(d.finished);st.damage+=d.p.damage;st.actions+=d.p.actions;st.healed+=d.p.healed;st.mana+=d.p.spent;st.resource+=d.p.classSpent;st.hp+=d.p.hp/d.p.s.hp*100;}
-function simulatePair(seed,setup){const saved=clock;try{clock=0;const pair={old:fresh('old',seed,setup.old,true),new:fresh('new',seed,setup.new,true)};while(clock<180&&!vs.every(v=>pair[v].done)){clock=Math.min(180,clock+dt);vs.forEach(v=>tickDuel(pair[v],true));}return pair;}finally{clock=saved;}}
+function simulatePair(seed,setup){const pair={old:fresh('old',seed,setup.old,true),new:fresh('new',seed,setup.new,true)};for(const v of vs)advanceDuel(pair[v],LIMIT,true);return pair;}
 const average=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:NaN;
 function median(a){if(!a.length)return NaN;const b=[...a].sort((x,y)=>x-y),i=Math.floor(b.length/2);return b.length%2?b[i]:(b[i-1]+b[i])/2;}
 function deviation(a){if(!a.length)return NaN;const m=average(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/a.length);}
@@ -179,8 +204,8 @@ const b={total,count:0,setup,stats:{old:emptyStats(),new:emptyStats()}};batch=b;
 function chunk(){if(batch!==b)return;try{const end=Math.min(b.total,b.count+5);while(b.count<end){const pair=simulatePair(newSeed(),setup);vs.forEach(v=>addResult(b.stats[v],pair[v]));b.count++;}batchReport(b,b.count===b.total);if(b.count===b.total){batch=null;E('batchstart').disabled=false;E('batchcancel').disabled=true;render();}else setTimeout(chunk,0);}catch(err){cancelBatch();E('batchstatus').textContent='Ошибка расчёта: '+String(err.message||err);render();}}
 setTimeout(chunk,0);}
 
-build();bindTooltips();for(const v of vs){for(const id of [v+'p',v+'e'])E(id).addEventListener('change',reset);E(v+'auto').addEventListener('change',()=>{duels[v].p.queue=null;render();});for(const [k] of availableSkills(v))E(v+'skill'+k).addEventListener('click',()=>{if(!duels[v].done&&!E(v+'auto').checked){duels[v].p.queue=k;render();}});}
+build();bindTooltips();for(const v of vs){for(const id of [v+'p',v+'e'])E(id).addEventListener('change',reset);E(v+'auto').addEventListener('change',()=>{if(running)advanceWall(performance.now());duels[v].p.queue=null;wake(duels[v]);render();});for(const [k] of availableSkills(v))E(v+'skill'+k).addEventListener('click',()=>requestSkill(v,k));}
 for(const id of ['simtempo'])E(id).addEventListener('change',reset);
-E('simspeed').addEventListener('change',()=>{if(running){pause();play();}});
-E('simplay').addEventListener('click',play);E('simstep').addEventListener('click',()=>{if(!running&&!batch){carry=0;tick();}});E('simreset').addEventListener('click',reset);E('simauto').addEventListener('click',()=>{const on=!vs.every(v=>E(v+'auto').checked);vs.forEach(v=>{E(v+'auto').checked=on;duels[v].p.queue=null;});render();});E('batchstart').addEventListener('click',runBatch);E('batchcancel').addEventListener('click',()=>{cancelBatch();render();});reset();
+E('simspeed').addEventListener('change',()=>{if(running)advanceWall(performance.now());runSpeed=speed();render();});
+E('simplay').addEventListener('click',play);E('simstep').addEventListener('click',()=>{if(!running&&!batch)tick();});E('simreset').addEventListener('click',reset);E('simauto').addEventListener('click',()=>{const on=!vs.every(v=>E(v+'auto').checked);if(running)advanceWall(performance.now());vs.forEach(v=>{E(v+'auto').checked=on;duels[v].p.queue=null;wake(duels[v]);});render();});E('batchstart').addEventListener('click',runBatch);E('batchcancel').addEventListener('click',()=>{cancelBatch();render();});reset();
 })();
