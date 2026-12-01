@@ -184,35 +184,73 @@ if(a.judgment)f.judgment={key:k,end:clock+12,count:2};
 log(d,tag(d,f)+' · '+f.last);}
 // Keep class-specific priorities but select among useful alternatives rather
 // than blindly executing the same first available ability on both sides.
-function tacticalChoice(d,f,t,choices){const h=f.hp/f.s.hp,enemyHp=t.hp/t.s.hp,guarded=t.guard>clock,activeCast=t.cast&&t.cast.end>clock;
-const candidates=[...new Set(choices)].filter(k=>k&&can(d,f,k)).filter(k=>{const a=skills[k];if(a.kind==='dot'&&t.dots[k]&&t.dots[k].end-clock>a.interval)return false;if(a.kind==='hot'&&f.hot[k]&&f.hot[k].end-clock>a.interval)return false;if((a.kind==='guard'||a.kind==='shield')&&(f.guard>clock||f.shield?.end>clock))return false;if(k==='interrupt'&&!activeCast)return false;if(a.kind==='heal'&&h>.92)return false;if(a.kind==='mark'&&t.mark?.end>clock+2)return false;if(a.kind==='charge'&&f.rapture?.end>clock&&f.rapture.count>0)return false;return true;});
-if(!candidates.length)return null;
-const weighted=candidates.slice(0,5).map((k,i)=>{const a=skills[k];let weight=Math.exp(-.95*i/f.ai.variation);
-if(['guard','shield','heal','hot'].includes(a.kind))weight*=f.ai.defense*(h<.28?3:h<.5?1.5:1);
-if(['attack','dot','channel'].includes(a.kind)){weight*=f.ai.aggression;if(guarded)weight*=.6;if(enemyHp<.2)weight*=a.cast===0?1.5:.85;}
-if((a.kind==='control'||a.controlDur)&&activeCast)weight*=2.5;
-if((a.kind==='control'||a.controlDur)&&t.stun>clock+1)weight*=.25;
-if(a.kind==='buff'&&f.buff>clock&&!a.nextEtude)weight*=.1;
-return {k,weight};});
-let pick=aiRandom(f)*weighted.reduce((sum,c)=>sum+c.weight,0);for(const c of weighted){pick-=c.weight;if(pick<=0)return c.k;}return weighted[weighted.length-1].k;}
-function classPolicy(d,f,t){const keys=availableSkills(d.v,f.cls).map(([k])=>k),a=k=>skills[k],h=f.hp/f.s.hp,choose=xs=>tacticalChoice(d,f,t,xs);
-const kinds=(...kinds)=>keys.filter(k=>kinds.includes(a(k).kind));
-const defense=keys.filter(k=>['guard','shield'].includes(a(k).kind)&&f.guard<=clock&&!f.shield);
-const heals=kinds('heal','hot').filter(k=>!f.hot[k]);if(h<.35*f.ai.defense){const k=choose([...defense,...heals]);if(k)return k;}if(h<.65*f.ai.defense){const k=choose([...heals,...defense]);if(k)return k;}
-if(t.cast&&t.cast.end>clock){const k=choose(keys.filter(k=>a(k).kind==='control'||a(k).controlDur));if(k)return k;}
-let order=[];
-if(d.v==='old'){
-if(f.cls==='mage')order=['om_ward','om_burn','om_comet',...(t.hp/t.s.hp<.25?['om_shock']:[]),'om_fire','om_ice','om_shock'];
-if(f.cls==='bard')order=[...(!t.dots.ob_elegy?['ob_elegy']:[]),...(!f.hot.ob_nocturne&&h<.9?['ob_nocturne']:[]),'ob_solo','ob_blade','ob_dissonance'];
-if(f.cls==='mystic')order=[...(!t.mark||t.mark.end<=clock?['op_contact']:[]),'op_crush',...(f.r.concentration<2?['op_focus']:[]),'op_shock','op_pyro'];
-if(f.cls==='priest')order=[...(!t.dots.oh_fire?['oh_fire']:[]),...(f.r.faith>0?['oh_particle']:[]),'oh_kar','oh_verdict','oh_particle'];
-}else{
-if(f.cls==='mage'){const gens=['nm_ball','nm_ice','nm_light'].sort((x,y)=>resValue(f,Object.keys(a(x).gain)[0])-resValue(f,Object.keys(a(y).gain)[0]));order=[...(Object.values(f.r).every(x=>x<2)?['nm_call']:[]),...(!t.dots.nm_trial?['nm_trial']:[]),'nm_flash','nm_comet','nm_orbs',...gens,'nm_arrow'];}
-if(f.cls==='bard')order=[...(f.etude?.end>clock?['nb_dance','nb_blade']:[]),'nb_solo','nb_dissonance','nb_dance','nb_blade'];
-if(f.cls==='mystic')order=[...(f.r.stress>=55?['np_psychosis']:[]),...(f.r.stress>80?['np_meditation']:[]),...(t.pyro?.count>=2&&t.pyro.end>clock?['np_burn']:[]),...(!t.dots.np_agony&&f.r.stress<60?['np_agony']:[]),...(f.r.stress<50?['np_choke']:[]),'np_torture','np_attack'];
-if(f.cls==='priest')order=[...(f.r.faith<2?['nh_prayer']:[]),'nh_rapture',...(!t.dots.nh_fire?['nh_fire']:[]),...(f.rapture?.count>0?['nh_kar']:[]),...(f.r.faith>0?['nh_particle']:[]),'nh_verdict','nh_kar'];
-}return choose(order)||choose(keys.filter(k=>a(k).kind==='attack'||a(k).kind==='channel'||a(k).kind==='dot'&&!t.dots[k]));}
-function policy(d,f,t){if(!alive(f)||!alive(t))return null;if(f.cls!=='lab')return classPolicy(d,f,t);const h=f.hp/f.s.hp,m=manaOn(d.v)?f.mp/f.s.mp:1,choices=[];if(t.cast&&t.cast.end>clock)choices.push('interrupt','stun');if(h<.38*f.ai.defense&&f.guard<=clock)choices.push('guard');if(h<.58*f.ai.defense)choices.push('heal');if(manaOn(d.v)&&m<.30)choices.push('mana');if(t.buff>clock&&f.guard<=clock)choices.push('guard');if(h<.72*f.ai.defense&&f.guard<=clock)choices.push('guard');if(f.buff<=clock&&h>.3&&(!manaOn(d.v)||m>.30))choices.push('buff');if(d.v==='new'&&f.classResource===CLASS_MAX&&t.guard<=clock)choices.push('heavy','shortdot');if(!t.dots.shortdot&&t.guard<=clock)choices.push('shortdot');if(!t.dots.longdot&&(d.v!=='new'||f.classResource<=CLASS_MAX-2))choices.push('longdot');if(t.guard<=clock)choices.push('heavy','stun');choices.push('bolt','heavy');return tacticalChoice(d,f,t,choices);}
+// Utility-based AI: compare useful effects per occupied second, without
+// consuming the combat RNG or predicting future random rolls.
+function aiCastTime(f,a){return (a.instantWith&&resValue(f,a.instantWith)>0)||(a.rapture&&f.rapture?.end>clock&&f.rapture.count>0)?0:a.cast;}
+function expectedAmount(d,f,t,power,heal=false,at=clock){const s=f.s,ts=t.s;let n=power*s.power,crit,glance=0,miss=0,cm;
+if(d.v==='old'){crit=cl(.2+(s.luck-(heal?50:ts.inst))/100,0,.8);glance=cl(.2-(s.luck-(heal?50:ts.inst))/100,0,1-crit);cm=2;if(!heal){miss=cl(.1+(ts.resist-s.hit)/100,0,.7);n*=1-cl(.2+(ts.evasion-s.pen)/200,0,.8);}}
+else{n*=(1+s.master)*(1+s.resolve*f.resolve/100)*(1+s.brut*(1-t.hp/t.s.hp))/1.436;n*=heal?1+ts.vital:(1-ts.armor)*(t.hp/t.s.hp<.4?1-ts.caution:1);crit=s.luck;cm=heal?1.5:Math.max(1,1.5*(1-ts.inst));}
+if(!heal){if(f.buff>at)n*=1+(skills[f.buffKey]?.buffPct??.3);if(t.mark?.end>at)n*=t.mark.mult;if(t.guard>at){const a=skills[t.guardKey];n*=1-(a?.guardPct??.6)*(a?.guardChance??1);}}
+return Math.max(0,n*(1-miss)*(1+crit*(cm-1)-.5*glance));}
+function aiDamageBase(f,t,a){let n=(a.power||0)*(a.hits||1);
+if(a.kind==='dot')n=(a.direct||0)+(a.power||0)*Math.min(a.dur/a.interval,Math.ceil(8/a.interval))*.75;
+if(a.kind==='channel')n=(a.power||0)*a.ticks;
+if(a.execute&&t.hp/t.s.hp<a.execute)n*=a.executeMult;
+if(a.bonusSpend&&resValue(f,a.bonusSpend)>0)n*=a.bonusMult||1;
+if(a.etude&&f.etude?.end>clock)n*=f.etude.mult;
+if(a.consumePyro&&t.pyro?.end>clock)n*=1+.6*t.pyro.count;
+if(a.psychosis)n*=1+.015*(f.r.stress||0);if(a.lowStress)n*=1+.005*(100-(f.r.stress||0));
+if(a.light&&f.judgment?.end>clock)n*=1.2;return n;}
+function aiPressure(d,f,t){const rates=availableSkills(d.v,f.cls).filter(([k,a])=>['attack','dot','channel'].includes(a.kind)).map(([k,a])=>expectedAmount(d,f,t,aiDamageBase(f,t,a),false,clock+aiCastTime(f,a))/Math.max(gcd(d.v),aiCastTime(f,a),a.kind==='dot'?Math.min(8,a.dur):a.cd>10?4:1)).sort((a,b)=>b-a).slice(0,3);return Math.max(500,.65*rates.reduce((a,b)=>a+b,0)/Math.max(1,rates.length));}
+function aiThreat(d,t,f){const c=t.cast;if(!c||c.end<=clock+EPS)return 0;const a=skills[c.k];if(a.kind==='heal')return Math.min(t.s.hp-t.hp,expectedAmount(d,t,t,a.power,true));
+if(a.kind==='channel')return expectedAmount(d,t,f,a.power*(a.ticks-c.ticks)*c.mult);
+if(['shield','guard','buff','charge','mark'].includes(a.kind))return aiPressure(d,t,f)*2;
+return expectedAmount(d,t,f,aiDamageBase(t,f,a)*c.mult);}
+function aiCastRisk(d,f,t,duration){if(duration<=0||t.stun>=clock+duration||t.silence>=clock+duration)return 1;
+const ready=Math.max(clock,t.gcd,t.cast?.end||0,t.stun);
+return availableSkills(d.v,t.cls).some(([k,a])=>(k==='interrupt'||a.kind==='control'||a.controlDur)&&Math.max(ready,t.cd[k]||0)+aiCastTime(t,a)<clock+duration&&!resourceMissing(d,t,a,clock))?.60:1;}
+function aiScore(d,f,t,k,ctx){const a=skills[k],duration=aiCastTime(f,a),arrival=clock+duration,occupied=Math.max(gcd(d.v),duration)+f.ai.reaction;
+const h=f.hp/f.s.hp,eh=t.hp/t.s.hp,missing=f.s.hp-f.hp,mp=manaOn(d.v)?f.mp/f.s.mp:1,{incoming,outgoing,threat}=ctx;
+let value=0;
+if(a.kind==='dot'&&t.dots[k]&&t.dots[k].end-clock>a.interval)return -Infinity;
+if(a.kind==='hot'&&f.hot[k]&&f.hot[k].end-clock>a.interval)return -Infinity;
+if(['guard','shield'].includes(a.kind)&&(f.guard>clock||f.shield?.end>clock))return -Infinity;
+if(a.kind==='mark'&&t.mark?.end>clock+2)return -Infinity;
+if(a.kind==='charge'&&f.rapture?.end>clock&&f.rapture.count>0)return -Infinity;
+if(k==='interrupt'&&!threat)return -Infinity;
+if(['attack','dot','channel','control'].includes(a.kind)&&a.power>0){let dmg=expectedAmount(d,f,t,aiDamageBase(f,t,a),false,arrival);
+if(t.shield?.end>arrival&&(!t.shield.magicOnly||a.school!=='physical'&&!['dot','channel'].includes(a.kind)))dmg=Math.max(dmg*.18,dmg-t.shield.remaining);
+value+=Math.min(t.hp,dmg)*f.ai.aggression;if(a.kind==='attack'&&dmg>=t.hp)value+=t.s.hp*.15;
+if(t.guard>arrival&&!a.execute&&Object.keys(a.spend||{}).length)value*=.75;}
+if(a.kind==='heal'||a.kind==='hot'){if(missing<f.s.hp*.08)return -Infinity;const raw=a.kind==='heal'?a.power:(a.directHeal||0)+a.power*Math.min(a.dur/a.interval,Math.ceil(8/a.interval));let heal=expectedAmount(d,f,f,raw,true,arrival);heal-=Math.min(f.wounds,heal*(d.v==='new'?.4:.3));value+=Math.min(missing+incoming*Math.min(duration,1),heal)*(a.kind==='hot'?.7:1)*f.ai.defense*(.8+1.6*(1-h));if(duration>0&&incoming*duration>f.hp)value*=.35;}
+if(a.kind==='guard'||a.kind==='shield'){const window=Math.min(a.dur||5,7),activeEnemy=Math.max(0,window-Math.max(0,t.stun-arrival)),expected=incoming*activeEnemy+threat;value+=a.kind==='guard'?expected*(a.guardPct??.6)*(a.guardChance??1):Math.min(expected,a.shieldAbsorb*(a.shieldHits||1))*(a.magicOnly?.75:1);value*=f.ai.defense*(.40+1.15*(1-h)+(t.buff>clock?.65:0)+(threat>f.hp*.30?.65:0));if(a.cd>=25&&h>.8&&!threat&&t.buff<=clock&&a.kind!=='shield')value*=.35;}
+if(k==='interrupt'||a.kind==='control'||a.controlDur){const remaining=Math.max(0,(a.silence?t.silence:t.stun)-clock),interruptible=t.cast&&t.cast.end>arrival+EPS;let dur=a.controlDur||a.dur||0;if(a.silence&&(!t.cast||skills[t.cast.k]?.school==='physical'))dur*=.45;value+=(interruptible?threat*1.35:0)+Math.max(0,dur-remaining)*incoming*.58;if(a.cd>=20&&!interruptible&&h>.65&&eh>.4)value*=.45;}
+if(a.kind==='buff'||a.kind==='mark'){if(a.kind==='buff'&&f.buff>clock&&!a.nextEtude)return -Infinity;value+=outgoing*Math.min(a.dur||8,10)*(a.markMult?a.markMult-1:(a.buffPct??.3))*.85;if(t.guard>clock+gcd(d.v))value*=.75;}
+if(a.kind==='charge')value+=outgoing*Math.min(a.charges||1,4)*1.1*(f.r.faith>0?1.1:1);
+if(a.nextEtude)value+=outgoing*1.35*(a.nextEtude-1)*3;
+if(k==='mana'){if(mp>.72)return -Infinity;value+=Math.min(f.s.mp-f.mp,a.power)/f.s.mp*f.s.hp*(mp<.25?.65:.27);}
+const spec=resSpec(d.v,f),gains={...(a.gain||{})},spends={...(a.spend||{})};if(d.v==='new'&&a.generate)gains.generic=a.generate;if(d.v==='new'&&a.consume)spends.generic=a.consume;
+for(const [r,n] of Object.entries(gains)){const max=spec[r]?.[1]||5,current=resValue(f,r);value+=Math.min(n,Math.max(0,max-current))*outgoing*.70*(1-current/max*.65);}
+for(const [r,n] of Object.entries(spends)){const max=spec[r]?.[1]||5,current=resValue(f,r);value-=n*outgoing*.24*(1+(max-current)/max);}
+if(a.concentration)value+=outgoing*.8*f.concentrationChance;
+if(a.judgment)value+=outgoing*(f.judgment?.count>0?.25:1);
+if(a.pyroStack)value+=outgoing*(t.pyro?.count>=3?.15:.85);
+const stress=f.r.stress||0;if(a.stressDelta<0)value+=Math.min(stress,-a.stressDelta)*outgoing/35*(stress>75?2.1:stress>45?1:.25);if(a.psychosis)value+=stress*outgoing/60;
+if(a.stressDelta>0||a.stressTick)value-=((a.stressDelta||0)+(a.stressTick||0)*(a.ticks||0))*outgoing/100*(stress>55?1.4:.5);
+if(a.consumePyro&&(!t.pyro||t.pyro.end<=clock))value-=outgoing*.8;
+if(manaOn(d.v)&&a.cost>0)value-=a.cost/f.s.mp*f.s.hp*(mp<.25?.45:.12);
+if(duration>0&&threat>f.hp*.65&&a.kind!=='heal'&&a.kind!=='guard')value*=.35;
+return value*aiCastRisk(d,f,t,duration)/occupied;}
+function policy(d,f,t){if(!alive(f)||!alive(t))return null;const ctx={incoming:aiPressure(d,t,f),outgoing:aiPressure(d,f,t),threat:aiThreat(d,t,f)};
+const entries=availableSkills(d.v,f.cls).filter(([k])=>can(d,f,k));
+const ranked=entries.map(([k])=>({k,score:aiScore(d,f,t,k,ctx)})).filter(a=>Number.isFinite(a.score)&&a.score>0).sort((a,b)=>b.score-a.score);
+if(!ranked.length)return null;
+// A significant enemy cast can justify an immediate interrupt instead of DPS.
+if(t.cast&&ctx.threat>Math.min(f.hp*.35,f.s.hp*.10)){const stops=ranked.filter(({k})=>{const a=skills[k];return (k==='interrupt'||a.kind==='control'||a.controlDur)&&aiCastTime(f,a)<t.cast.end-clock;});if(stops.length&&stops[0].score>=ranked[0].score*.65)return stops[0].k;}
+const top=skills[ranked[0].k],remaining=t.guard-clock;
+if(remaining>EPS&&remaining<.38&&['attack','channel','dot'].includes(top.kind)&&(top.consume||Object.keys(top.spend||{}).length)&&t.hp>f.s.hp*.12&&f.hp>f.s.hp*.3)return null;
+const near=ranked.filter(x=>x.score>=ranked[0].score*.94);
+return near[Math.floor(aiRandom(f)*near.length)].k;}
 function settle(d){if(!d.done&&(!alive(d.p)||!alive(d.e)||clock>=180)){d.done=!alive(d.p)&&!alive(d.e)?'Ничья':!alive(d.e)?'Победа игрока':!alive(d.p)?'Победа цели':'Лимит времени';d.finished=clock;log(d,d.done);}}
 // Event calendar: independent deadlines per duel; display clock is not a scheduling grid.
 function projected(d,f,t){const elapsed=Math.max(0,t-d.time);
