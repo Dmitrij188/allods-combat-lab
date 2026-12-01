@@ -173,6 +173,12 @@
 #battle .unit-header{display:grid;grid-template-columns:clamp(40px,3.8vw,64px) minmax(0,1fr);gap:8px;align-items:center}
 #battle .unit-portrait{aspect-ratio:1;border:2px solid #c3a16c;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #2b3038;position:relative}
 #battle .unit-target .unit-portrait{border-color:#b97873}
+#battle .unit-target .unit-header{grid-template-columns:minmax(0,1fr) clamp(40px,3.8vw,64px)}
+#battle .unit-target .unit-portrait{grid-column:2;grid-row:1}
+#battle .unit-target .unit-vitals{grid-column:1;grid-row:1}
+#battle .unit-target .unit-name{text-align:right}
+@media(min-width:821px) and (max-width:1250px){#battle .unit-target .unit-header{grid-template-columns:minmax(0,1fr) 36px}}
+@media(max-width:500px){#battle .unit-target .unit-header{grid-template-columns:minmax(0,1fr) 34px}}
 #battle .unit-portrait.defeated{filter:grayscale(1);opacity:.5}
 #battle .unit-portrait svg{display:block;width:100%;height:100%;max-height:none}
 #battle .unit-vitals{min-width:0;display:grid;gap:4px}
@@ -226,7 +232,7 @@
 <div class="controls"><label>Запас маны <output id="mout"></output><input id="mp" type="range" min="1000" max="20000" step="500" value="10000"></label><label>Стоимость умения <output id="cout"></output><input id="mc" type="range" min="50" max="500" step="25" value="250"></label><label>Регенерация в секунду <output id="rout"></output><input id="mr" type="range" min="0" max="300" step="10" value="100"></label><label>Умений в минуту <output id="aout"></output><input id="ma" type="range" min="10" max="90" step="5" value="60"></label></div>
 <svg id="mchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График остатка маны"></svg><div class="metrics" id="mmetrics"></div></section>
 </details>
-</main><footer>Версия 0.22 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
+</main><footer>Версия 0.23 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
