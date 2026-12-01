@@ -31,7 +31,8 @@
 #battle .mini{font-size:12px;color:var(--muted)}
 #battle .fighter-label{font-size:12px;display:flex;justify-content:space-between;gap:4px;font-variant-numeric:tabular-nums}
 #battle .track{height:9px;background:#30343e;border-radius:4px;overflow:hidden;margin:4px 0 6px}
-#battle .fill{height:100%;transition:width .15s linear}
+#battle .fill{height:100%;transition:width .18s ease-out}
+#battle .gcd-track .fill{transition:none}
 #battle .effect{font-size:11px;display:inline-block;background:#3a424e;border-radius:4px;margin:2px 3px 2px 0;padding:2px 5px}
 #battle .cast{min-height:31px;font-size:12px;color:var(--gold)}
 #battle .last{font-size:16px;font-weight:650;color:var(--gold);min-height:26px;text-align:center;margin:8px 0}
@@ -65,7 +66,7 @@
 #battle .skill-icon.resource-missing .skill-frame svg{filter:grayscale(.7) brightness(.6)}
 #battle .skill-icon.inactive{opacity:.42}
 #battle .skill-cd,#battle .skill-gcd{position:absolute;inset:auto 0 0;pointer-events:none}
-#battle .skill-cd{height:0;background:rgba(5,9,16,.55);z-index:1;transition:height .14s linear}
+#battle .skill-cd{height:0;background:rgba(5,9,16,.55);z-index:1;transition:none}
 #battle .skill-gcd{inset:0;z-index:2;pointer-events:none}
 #battle .skill-timer{position:absolute;inset:0;display:grid;place-items:center;z-index:3;font-size:19px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000,0 0 5px #000;pointer-events:none;font-variant-numeric:tabular-nums}
 #battle .skill-cost{position:absolute;right:2px;bottom:2px;z-index:4;border-radius:3px;padding:2px 3px;background:#10141dde;color:#e3c9f8;font-size:10px;font-weight:700;pointer-events:none}
@@ -76,7 +77,7 @@
 #battle .castbar.casting{color:#f1d38f}
 #battle .cast-label{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:11px;font-variant-numeric:tabular-nums}
 #battle .cast-track{height:10px;border:1px solid #505a6b;border-radius:3px;background:#292f39;overflow:hidden;margin-top:3px}
-#battle .cast-fill{height:100%;background:linear-gradient(90deg,#9f743e,#f1d38f);transition:width .14s linear}
+#battle .cast-fill{height:100%;background:linear-gradient(90deg,#9f743e,#f1d38f);transition:none}
 #battle .enemy-skills{margin-top:9px}
 @media(max-width:420px){#battle .skills{grid-template-columns:repeat(auto-fit,minmax(58px,1fr))}#battle .skill-frame{width:50px;height:50px}}
 
@@ -106,7 +107,7 @@
 <div class="controls"><label>Запас маны <output id="mout"></output><input id="mp" type="range" min="1000" max="20000" step="500" value="10000"></label><label>Стоимость умения <output id="cout"></output><input id="mc" type="range" min="50" max="500" step="25" value="250"></label><label>Регенерация в секунду <output id="rout"></output><input id="mr" type="range" min="0" max="300" step="10" value="100"></label><label>Умений в минуту <output id="aout"></output><input id="ma" type="range" min="10" max="90" step="5" value="60"></label></div>
 <svg id="mchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График остатка маны"></svg><div class="metrics" id="mmetrics"></div></section>
 </details>
-</main><footer>Версия 0.13 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
+</main><footer>Версия 0.14 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -129,4 +130,4 @@ function balance(){const t=val('bt'),mode=$('bm').value; $('bout').textContent=t
  ['Бурст','Нарастающий','Стабильный'].forEach((name,k)=>{let sum=0,pts=mode==='sum'?[[0,0]]:[[0,damage(0,k)]];for(let i=0;i<t;i++){sum+=damage(i,k);pts.push([i+1,mode==='sum'?sum:damage(Math.min(i+1,t-1),k)]);}s+=graph(pts,60,maxY,colors[k],mode==='dps');m+=metric(name,fmt(sum));});$('bc').innerHTML=s;$('bmetrics').innerHTML=m;}
 function mana(){const mp=val('mp'),c=val('mc'),r=val('mr'),a=val('ma'),drain=c*a/60-r,oom=drain>0?mp/drain:Infinity;[['mout',mp],['cout',c],['rout',r],['aout',a]].forEach(([id,n])=>$(id).textContent=fmt(n));let s=axes(120,mp,y=>fmt(y),30);s+=graph(Array.from({length:121},(_,i)=>[i,Math.max(0,Math.min(mp,mp-drain*i))]),120,mp,colors[2]);if(oom<=120)s+='<path d="M'+sx(oom,120)+' '+T+'V'+B+'" stroke="'+colors[0]+'" stroke-dasharray="5 5"/>'; $('mchart').innerHTML=s;$('mmetrics').innerHTML=metric('Чистый расход / с',fmt(drain,1))+metric('Время до истощения',Number.isFinite(oom)?fmt(oom,1)+' с':'Не истощается')+metric('Устойчивый APM',fmt(r*60/c,1));}
 ['bt','bm'].forEach(id=>$(id).addEventListener('input',balance));['mp','mc','mr','ma'].forEach(id=>$(id).addEventListener('input',mana));balance();mana();
-</script><script src="combat.js?v=0.13"></script></body></html>
+</script><script src="combat.js?v=0.14"></script></body></html>
