@@ -45,10 +45,30 @@ stun:['#51334e','#ffc1ed','<path d="M32 4l7 19 21 1-17 13 6 21-17-12-17 12 6-21L
 mana:['#20365c','#90c7ff','<path d="M32 5Q11 31 12 39a20 20 0 0 0 40 0Q53 31 32 5Z" fill="#5b97ec" stroke="#c3e9ff" stroke-width="2"/><path d="M26 22Q18 32 19 40" fill="none" stroke="#e0f6ff" stroke-width="4" stroke-linecap="round"/><path d="M32 32v18M23 41h18" stroke="#effaff" stroke-width="3"/>']
 };
 function skillIcon(k){const [bg,accent,shape]=art[k];return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" fill="'+bg+'"/><circle cx="32" cy="32" r="29" fill="'+accent+'" opacity=".10"/><path d="M0 64L64 0M-16 64L48 0M16 64L80 0" stroke="'+accent+'" opacity=".09" stroke-width="8"/>'+shape+'<rect x="1" y="1" width="62" height="62" rx="4" fill="none" stroke="'+accent+'" opacity=".38"/></svg>';}
+
+function skillDescription(k,a){const power=fmt(a.power||0);switch(k){
+case 'bolt':return 'Мгновенно атакует противника, нанося '+power+' ед. базового урона.';
+case 'heavy':return 'Подготавливает мощную атаку в течение '+fmt(a.cast,1)+' с и наносит '+power+' ед. базового урона.';
+case 'shortdot':case 'longdot':return 'Накладывает на противника периодический эффект на '+a.dur+' с. Наносит '+power+' ед. базового урона каждые '+a.interval+' с ('+a.dur/a.interval+' тиков, '+fmt(a.power*a.dur/a.interval)+' ед. суммарно). Повторное применение обновляет эффект.';
+case 'guard':return 'Снижает получаемый урон на 60% в течение '+a.dur+' с.';
+case 'buff':return 'Увеличивает наносимый урон на 30% в течение '+a.dur+' с.';
+case 'heal':return 'После подготовки восстанавливает собственное здоровье. Базовое исцеление: '+power+' ед. Часть лечения может расходоваться на устранение ран.';
+case 'interrupt':return 'Прерывает текущее применение умения противника. Если противник ничего не кастует, эффект отсутствует.';
+case 'stun':return 'Оглушает противника на '+a.dur+' с (до модификаторов контроля), прерывает его каст и не позволяет применять новые умения.';
+case 'mana':return 'После подготовки восстанавливает до '+power+' ед. собственной маны, не превышая её максимальный запас.';
+default:return '';}}
+function tooltipHtml(v,k){const a=skills[k],kind={attack:'Атака',dot:'Периодический урон',guard:'Защита',buff:'Усиление',heal:'Исцеление',control:'Контроль',resource:'Восстановление ресурса'}[a.kind];
+const rows=[['Применение',a.cast?fmt(a.cast,1)+' с':'Мгновенно'],['Восстановление',a.cd?a.cd+' с':'Нет собственного КД'],['GCD',fmt(gcd(v),1)+' с']];
+if(v==='old')rows.push(['Мана',fmt(a.cost)]);else{if(a.generate)rows.push(['Генерирует ресурс','+'+a.generate]);if(a.consume)rows.push(['Расходует ресурс','−'+a.consume]);}
+return '<div class="tip-heading">'+skillIcon(k)+'<div><b>'+a.n+'</b><small>'+kind+'</small></div></div><div class="tip-params">'+rows.map(([n,val])=>'<div><span>'+n+'</span><b>'+val+'</b></div>').join('')+'</div><p>'+skillDescription(k,a)+'</p>'+(['attack','dot','heal'].includes(a.kind)?'<small>Фактическое значение зависит от характеристик и разброса ±20%.</small>':'')+(k==='stun'&&v==='old'?'<small>В старой модели контроль может быть отражён.</small>':'');}
+function hideTooltip(){E('skilltooltip').hidden=true;}
+function showTooltip(slot,v,k){const tip=E('skilltooltip');tip.innerHTML=tooltipHtml(v,k);tip.hidden=false;const r=slot.getBoundingClientRect(),b=tip.getBoundingClientRect(),w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;let x=Math.max(8,Math.min(w-b.width-8,r.left+(r.width-b.width)/2)),y=r.top-b.height-10;if(y<8)y=r.bottom+10;if(y+b.height>h-8)y=Math.max(8,h-b.height-8);tip.style.left=x+'px';tip.style.top=y+'px';}
+function bindTooltips(){for(const v of vs)for(const [k] of availableSkills(v))for(const prefix of [v,v+'enemy']){const slot=E(prefix+'slot'+k);slot.addEventListener('mouseenter',()=>showTooltip(slot,v,k));slot.addEventListener('mouseleave',hideTooltip);slot.addEventListener('focusin',()=>showTooltip(slot,v,k));slot.addEventListener('focusout',hideTooltip);}document.addEventListener('scroll',hideTooltip,true);window.addEventListener('resize',hideTooltip);document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTooltip();});}
+
 function skillTile(v,k,a,enemy=false){const prefix=v+(enemy?'enemy':'');const resource=v==='old'?(a.cost||''):(a.generate?'+'+a.generate:a.consume?'−'+a.consume:'');const title=a.n+' · '+skillEffect(k,a)+' · Каст '+a.cast+' с · КД '+a.cd+' с'+(v==='old'?' · Мана '+a.cost:a.generate?' · Ресурс +'+a.generate:a.consume?' · Ресурс −'+a.consume:'');
-const attrs=' class="skill-icon" id="'+prefix+'skill'+k+'" data-kind="'+a.kind+'" title="'+title+'" aria-label="'+title+'"';
+const attrs=' class="skill-icon" id="'+prefix+'skill'+k+'" data-kind="'+a.kind+'" aria-label="'+title+' · '+skillDescription(k,a)+'"';
 const content='<span class="skill-frame">'+skillIcon(k)+'<span class="skill-cd" id="'+prefix+'cd'+k+'"></span><span class="skill-gcd" id="'+prefix+'gcd'+k+'"></span><span class="skill-timer" id="'+prefix+'timer'+k+'"></span>'+(resource!==''?'<span class="skill-cost '+(v==='new'&&a.generate?'gain':'')+'">'+resource+'</span>':'')+'</span><span class="skill-name">'+a.n+'</span><small class="skill-state" id="'+prefix+'status'+k+'"></small>';
-return enemy?'<div'+attrs+'>'+content+'</div>':'<button type="button"'+attrs+'>'+content+'</button>';}
+return '<div class="skill-slot" id="'+prefix+'slot'+k+'" tabindex="0">'+(enemy?'<div'+attrs+'>'+content+'</div>':'<button type="button"'+attrs+'>'+content+'</button>')+'</div>';}
 
 function build(){
 E('simduels').innerHTML=vs.map(v=>'<div class="duel '+v+'"><h3>'+(v==='old'?'До 5.0 · историческая модель':'Сегодня · современная модель')+'</h3><div class="setup"><label>Экипировка игрока<select id="'+v+'p">'+opts()+'</select></label><label>Экипировка противника<select id="'+v+'e">'+opts()+'</select></label></div><label><input id="'+v+'auto" type="checkbox" checked> Автобой персонажа</label><details><summary>Характеристики экипировки</summary><div id="'+v+'stats" class="stats"></div></details><div class="arena" id="'+v+'arena"></div><div class="last" id="'+v+'last"></div><div class="mini" id="'+v+'queue"></div><div class="skills">'+availableSkills(v).map(([k,a])=>skillTile(v,k,a)).join('')+'</div><details><summary>Панель умений противника</summary><div class="skills enemy-skills">'+availableSkills(v).map(([k,a])=>skillTile(v,k,a,true)).join('')+'</div></details><div class="log" id="'+v+'log"></div></div>').join('');
@@ -159,7 +179,7 @@ const b={total,count:0,setup,stats:{old:emptyStats(),new:emptyStats()}};batch=b;
 function chunk(){if(batch!==b)return;try{const end=Math.min(b.total,b.count+5);while(b.count<end){const pair=simulatePair(newSeed(),setup);vs.forEach(v=>addResult(b.stats[v],pair[v]));b.count++;}batchReport(b,b.count===b.total);if(b.count===b.total){batch=null;E('batchstart').disabled=false;E('batchcancel').disabled=true;render();}else setTimeout(chunk,0);}catch(err){cancelBatch();E('batchstatus').textContent='Ошибка расчёта: '+String(err.message||err);render();}}
 setTimeout(chunk,0);}
 
-build();for(const v of vs){for(const id of [v+'p',v+'e'])E(id).addEventListener('change',reset);E(v+'auto').addEventListener('change',()=>{duels[v].p.queue=null;render();});for(const [k] of availableSkills(v))E(v+'skill'+k).addEventListener('click',()=>{if(!duels[v].done&&!E(v+'auto').checked){duels[v].p.queue=k;render();}});}
+build();bindTooltips();for(const v of vs){for(const id of [v+'p',v+'e'])E(id).addEventListener('change',reset);E(v+'auto').addEventListener('change',()=>{duels[v].p.queue=null;render();});for(const [k] of availableSkills(v))E(v+'skill'+k).addEventListener('click',()=>{if(!duels[v].done&&!E(v+'auto').checked){duels[v].p.queue=k;render();}});}
 for(const id of ['simtempo'])E(id).addEventListener('change',reset);
 E('simspeed').addEventListener('change',()=>{if(running){pause();play();}});
 E('simplay').addEventListener('click',play);E('simstep').addEventListener('click',()=>{if(!running&&!batch){carry=0;tick();}});E('simreset').addEventListener('click',reset);E('simauto').addEventListener('click',()=>{const on=!vs.every(v=>E(v+'auto').checked);vs.forEach(v=>{E(v+'auto').checked=on;duels[v].p.queue=null;});render();});E('batchstart').addEventListener('click',runBatch);E('batchcancel').addEventListener('click',()=>{cancelBatch();render();});reset();
