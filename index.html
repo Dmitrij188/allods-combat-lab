@@ -9,12 +9,12 @@
 </style>
 </head>
 <body>
-<header><div class="eyebrow">Allods Combat Lab / исследовательский прототип</div><h1>Проблема цифр</h1><p>Как правила боевой системы меняют игровой опыт. Интерактивные математические модели для исследования комбат-дизайна Аллодов Онлайн.</p><p class="note">Сравниваем архитектуру характеристик и динамику боя на воспроизводимых сценариях. Условные параметры явно обозначены.</p><nav aria-label="Модули"><a href="#battle">01 · Сражение</a><a href="#reference" onclick="document.getElementById('reference').open=true">02 · Справочник</a></nav></header>
+<header><div class="eyebrow">Allods Combat Lab</div><h1>Проблема цифр</h1><p>Сравнение двух моделей боевой системы Аллодов Онлайн.</p><nav aria-label="Модули"><a href="#battle">01 · Сражение</a><a href="#reference" onclick="document.getElementById('reference').open=true">02 · Справочник</a></nav></header>
 <main>
 <section id="battle">
 <div class="eyebrow">01 / Сравнительный боевой стенд</div>
-<h2>Две системы. Два самостоятельных поединка.</h2>
-<p>Выберите готовые комплекты экипировки для каждого участника. Сражайтесь вручную или включите ботов. Противник самостоятельно атакует, защищается, исцеляется, усиливает себя и прерывает касты. Время, здоровье, ресурс, GCD, кулдауны и эффекты рассчитываются отдельно для каждого бойца.</p>
+<h2>Сравнение боя</h2>
+<p>Выберите экипировку игрока и противника, затем запустите бой вручную или через AI.</p>
 <style>
 #battle .duels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 #battle .duel{background:#121720;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
@@ -40,6 +40,7 @@
 #battle .skill b{display:block;font-size:13px;overflow-wrap:anywhere}#battle .skill small{display:block;font-size:11px;color:#c0c7d4}
 #battle .skill[data-kind=guard],#battle .skill[data-kind=heal]{border-color:#648d7a}
 #battle .skill[data-kind=buff],#battle .skill[data-kind=control]{border-color:#a48ac3}
+#battle .class-pips{display:flex;gap:4px;margin:5px 0 8px}#battle .class-pips span{flex:1;height:12px;background:#30343e;border:1px solid #62557c;border-radius:3px}#battle .class-pips span.full{background:#b49ae8;border-color:#c5b2f3}#battle .skill .resource-label.gain{color:#8ed8ac}#battle .skill .resource-label.spend{color:#d5b2fa}
 #battle .skill .cdbar{position:absolute;height:3px;background:#d7b16d;left:0;bottom:0}
 #battle .log{font-size:12px;color:var(--muted);height:132px;overflow:auto;background:#0e141b;border-radius:5px;padding:8px;margin-top:8px}
 #battle .log div{padding:3px 0;border-bottom:1px solid #28303b}
@@ -53,7 +54,7 @@
 @media(max-width:820px){#battle .duels{grid-template-columns:1fr}}
 @media(max-width:420px){#battle .skills{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<p class="note"><b>Экспериментальная модель, не клиент Аллодов.</b> Пресеты, способности и AI — модельные. Современный сбалансированный комплект использует наблюдавшиеся статы Мистика; старые значения и серверные функции неизвестны. В обеих эпохах одинаковый набор способностей и одинаковая логика ботов. Никаких скрытых бонусов одной эпохе. Мана включена для всех участников; можно отдельно отключить её расход в современной модели.</p>
+<p class="mini">Условная симуляция, не точная копия клиента. <a href="https://github.com/Dmitrij188/allods-combat-lab/blob/main/MODEL.md">Параметры и ограничения модели</a>.</p>
 <div class="controls">
 <label>Темп боя<select id="simtempo"><option value="same">Одинаковый GCD: 1,5 с</option><option value="contrast" selected>Эксперимент: 1,5 с / 1,0 с</option><option value="slow">Одинаковый GCD: 2,0 с</option></select></label>
 <label>Ресурсы<select id="simresource"><option value="both" selected>Мана у всех участников</option><option value="oldonly">Мана только в исторической модели</option><option value="none">Без затрат ресурса (контроль)</option></select></label>
@@ -61,30 +62,25 @@
 <label>Модель случайности<select id="simrng"><option value="random">Вероятностные исходы</option><option value="mean">Математическое ожидание</option></select></label>
 </div>
 <div class="toolbar"><button type="button" class="primary" id="simplay">Начать бой</button><button type="button" id="simstep">Шаг 0,25 с</button><button type="button" id="simreset">Сброс</button><button type="button" id="simauto">Переключить автобой</button><b id="simclock">0,00 с</b></div>
-<p class="mini">В ручном режиме можно поставить одно умение в очередь. Оно начнётся, когда доступны GCD, собственный КД и мана. Второе нажатие заменяет очередь. Параметры экипировки и правила меняются только с перезапуском. Время боя ограничено 180 секундами.</p>
+<p class="mini">Ручное управление: одно умение в очереди. Смена экипировки перезапускает бой. Лимит: 180 с.</p>
 <div class="duels" id="simduels"></div>
 <div class="summary" id="simsummary" aria-live="polite"></div>
 <h3 style="margin-top:22px">Здоровье участников во времени</h3>
 <svg id="simchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График здоровья четырёх бойцов"></svg>
 <div class="legend"><span><i class="swatch" style="background:#d5aa67"></i>Старый персонаж</span><span><i class="swatch" style="background:#d58b7a"></i>Старая цель</span><span><i class="swatch" style="background:#79bce8"></i>Новый персонаж</span><span><i class="swatch" style="background:#b49ae8"></i>Новая цель</span></div>
-<details><summary>Набор способностей и модельные параметры</summary><div class="scroll"><table><thead><tr><th>Умение</th><th>Каст, с</th><th>КД, с</th><th>Мана</th></tr></thead><tbody id="simskillsref"></tbody></table></div><p>Быстрая атака: 5 500 базового урона; мощный каст: 12 500; Вспышка: 3 000 базового урона каждую секунду в течение 4 с; Истощение: 2 000 каждые 2 с в течение 12 с; барьер: −60% входящего урона на 5 с; усиление: +30% урона на 8 с; исцеление: 16 000 базового лечения; оглушение: 3 с до модификаторов; восстановление: +3 000 маны. Периодические эффекты могут действовать одновременно, продолжаются во время контроля и кастов, каждый тик пересчитывается по текущим статам и защитам. Повторное наложение того же эффекта обновляет его, не создавая второй экземпляр. Успешный тик обновляет время последней боевой активности и добавляет 15 / число тиков процентных пунктов Решимости (модельное допущение). Все умения запускают GCD и собственный КД в момент начала. Прерывание отменяет незавершённое действие и не возвращает ресурс. Одновременные события разрешаются с чередующимся приоритетом сторон.</p></details>
-<details><summary>Формулы, пресеты и границы достоверности</summary>
-<p>Историческая модель (условная реконструкция класса с маной): Разум масштабирует базу, Интуиция против сопротивляемости влияет на отражение, Дух против Проворства — на снижение урона. P(отражение)=clamp(0,10+(сопротивляемость−Интуиция)/100,0,0,7); снижение=clamp(0,20+(Проворство−Дух)/200,0,0,8). Среди попаданий P(крит)=clamp(0,20+(Удача−Инстинкт)/100,0,0,8), P(скользящий)=clamp(0,20−(Удача−Инстинкт)/100,0,1−P(крит)). Крит ×2, скользящий ×0,5. Исцеление использует Разум и условную вероятность критического/скользящего исхода от Удачи без Инстинкта цели. Старые раны рассчитываются по условному отношению Ярости к сопротивлению ранам; до 30% лечения уходит на их устранение. Контроль проверяет Упорство против Воли. Эти численные функции не являются серверными.</p>
-<p>Современная модель: базовая атака × нормированное Могущество × (1+Мастерство) × (1+Решимость × шкала) × (1+Беспощадность × потерянный HP) / 1,436 × (1−снижение сопротивляемостью) × (1−Осторожность при HP&lt;40%). Прибавки по исходному снимку: 43,6%, 70,3% при полной шкале, 50,8% при полностью потерянном HP. Крит ×1,5 × (1−Инстинкт), с минимумом ×1; трактовка Инстинкта, перемножение и нормирование защиты — допущения. Рост шкалы +15 п.п. за успешную атаку, +5,25 при эффективном лечении; спад 11 п.п./с после 3 с без эффективного действия — условный. Живучесть, Кровожадность, раны и Осторожность моделируются отдельно: урон добавляет раны, лечение при наличии ран расходуется до 40% на заживление. Контроль сокращается Волей. В режиме ожидания усредняется урон/лечение, а длительность контроля взвешивается вероятностью; это не точный средний итог боя.</p>
-<p>Оба сбалансированных пресета имеют 100 000 HP, 10 000 маны и равный исходный обычный удар после нейтральной защиты (современный базовый урон нормирован на 1,436). Остальные комплекты меняют наступательные/защитные свойства и ресурс в обеих эпохах. Четыре комплекта — условные архетипы, не реальные предметы и не утверждение о равном бюджете статов. GCD 1,5/1,0 — экспериментальное сравнение, не подтверждённые патчевые значения. AI не знает будущих случайных исходов и использует одинаковые приоритеты. Исходы воспроизводимы по фиксированному seed, но различный порядок событий меняет последовательность бросков. Нет моделирования движения, дистанции, иммунитетов контроля и всех классовых ресурсов.</p>
-<p>Источники исторической архитектуры: <a href="https://guides.moy.su/news/gajd_po_bardu_v_allody_onlajn/2012-09-11-220">гайд Барда (2012)</a>, <a href="https://guides.moy.su/news/gajd_po_nekromantu_v_allody_onlajn/2012-09-04-208">гайд Некроманта (2012)</a>. Современные значения — снимки характеристик Мистика. Нужны реальные логи, формулы, наборы умений и исторические пресеты для перехода к калиброванному симулятору.</p></details>
+<details><summary>Способности</summary><div class="scroll"><table><thead><tr><th>Умение</th><th>Эффект</th><th>Каст, с</th><th>КД, с</th><th>Мана</th><th>Класс. ресурс*</th></tr></thead><tbody id="simskillsref"></tbody></table></div><p class="mini">* Только современная система. Генераторы пополняют шкалу, расходующие умения требуют накопленных единиц.</p></details>
 </section>
-<details id="reference" style="margin:22px 0"><summary style="cursor:pointer;color:var(--blue);font-size:20px;margin-bottom:16px">Справочные данные и отдельные модели</summary>
+<details id="reference" style="margin:22px 0"><summary style="cursor:pointer;color:var(--blue);font-size:20px;margin-bottom:16px">Дополнительные модели</summary>
 <section id="balance"><div class="eyebrow">01 / Balance design</div><h2>Одинаковый результат, разные классы</h2><p class="muted">Три профиля нанесения урона. На полном интервале 60 секунд суммарный урон одинаков, но на коротких интервалах различается.</p>
 <div class="controls"><label>Длительность боя <output id="bout"></output><input id="bt" type="range" min="1" max="60" value="60"></label><label>Представление<select id="bm"><option value="sum">Накопленный урон</option><option value="dps">Урон за секунду</option></select></label></div>
 <svg id="bc" class="chart" viewBox="0 0 800 320" role="img" aria-label="График трех профилей урона"></svg>
 <div class="legend"><span><i class="swatch" style="background:var(--red)"></i>Бурст</span><span><i class="swatch" style="background:var(--purple)"></i>Нарастающий урон</span><span><i class="swatch" style="background:var(--blue)"></i>Стабильный урон</span></div><div class="metrics" id="bmetrics"></div>
-<p class="note">Бурст: 50 000 урона каждую из первых двух секунд каждого десятисекундного цикла. Нарастающий профиль: линейный рост от 2 000 до 18 000 за секунду. Стабильный: 10 000 за секунду. Все три дают 600 000 за 60 секунд. Равный урон за фиксированный интервал не гарантирует равный баланс в PvP или PvE.</p></section>
+</section>
 <section id="mana"><div class="eyebrow">02 / Resource economy</div><h2>Цена непрерывной атаки</h2><p class="muted">Меняйте запас маны, стоимость действия и регенерацию. Модель показывает момент истощения при неизменной интенсивности.</p>
 <div class="controls"><label>Запас маны <output id="mout"></output><input id="mp" type="range" min="1000" max="20000" step="500" value="10000"></label><label>Стоимость умения <output id="cout"></output><input id="mc" type="range" min="50" max="500" step="25" value="250"></label><label>Регенерация в секунду <output id="rout"></output><input id="mr" type="range" min="0" max="300" step="10" value="100"></label><label>Умений в минуту <output id="aout"></output><input id="ma" type="range" min="10" max="90" step="5" value="60"></label></div>
-<svg id="mchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График остатка маны"></svg><div class="metrics" id="mmetrics"></div><p class="note">Непрерывное приближение: M(t) = max(0, min(Mmax, Mmax − (C × APM / 60 − R) × t)). После истощения прежняя интенсивность невозможна. Реальные дискретные затраты, восстановление и смена ротации не моделируются.</p></section>
+<svg id="mchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График остатка маны"></svg><div class="metrics" id="mmetrics"></div></section>
 </details>
-</main><footer>Версия 0.7 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
+</main><footer>Версия 0.8 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -107,4 +103,4 @@ function balance(){const t=val('bt'),mode=$('bm').value; $('bout').textContent=t
  ['Бурст','Нарастающий','Стабильный'].forEach((name,k)=>{let sum=0,pts=mode==='sum'?[[0,0]]:[[0,damage(0,k)]];for(let i=0;i<t;i++){sum+=damage(i,k);pts.push([i+1,mode==='sum'?sum:damage(Math.min(i+1,t-1),k)]);}s+=graph(pts,60,maxY,colors[k],mode==='dps');m+=metric(name,fmt(sum));});$('bc').innerHTML=s;$('bmetrics').innerHTML=m;}
 function mana(){const mp=val('mp'),c=val('mc'),r=val('mr'),a=val('ma'),drain=c*a/60-r,oom=drain>0?mp/drain:Infinity;[['mout',mp],['cout',c],['rout',r],['aout',a]].forEach(([id,n])=>$(id).textContent=fmt(n));let s=axes(120,mp,y=>fmt(y),30);s+=graph(Array.from({length:121},(_,i)=>[i,Math.max(0,Math.min(mp,mp-drain*i))]),120,mp,colors[2]);if(oom<=120)s+='<path d="M'+sx(oom,120)+' '+T+'V'+B+'" stroke="'+colors[0]+'" stroke-dasharray="5 5"/>'; $('mchart').innerHTML=s;$('mmetrics').innerHTML=metric('Чистый расход / с',fmt(drain,1))+metric('Время до истощения',Number.isFinite(oom)?fmt(oom,1)+' с':'Не истощается')+metric('Устойчивый APM',fmt(r*60/c,1));}
 ['bt','bm'].forEach(id=>$(id).addEventListener('input',balance));['mp','mc','mr','ma'].forEach(id=>$(id).addEventListener('input',mana));balance();mana();
-</script><script src="combat.js?v=0.7"></script></body></html>
+</script><script src="combat.js?v=0.8"></script></body></html>
