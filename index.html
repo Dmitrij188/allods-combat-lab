@@ -9,8 +9,67 @@
 </style>
 </head>
 <body>
-<header><div class="eyebrow">Allods Combat Lab / исследовательский прототип</div><h1>Проблема цифр</h1><p>Как правила боевой системы меняют игровой опыт. Интерактивные математические модели для исследования комбат-дизайна Аллодов Онлайн.</p><p class="note">Все параметры на этой странице условные. Это не симулятор реального клиента игры и не доказательство исторических изменений.</p><nav aria-label="Модули"><a href="#balance">01 · Баланс</a><a href="#mana">02 · Мана</a><a href="#pacing">03 · Темп боя</a><a href="#stats">04 · Характеристики</a><a href="#oldstats">04B · Старые статы</a></nav></header>
+<header><div class="eyebrow">Allods Combat Lab / исследовательский прототип</div><h1>Проблема цифр</h1><p>Как правила боевой системы меняют игровой опыт. Интерактивные математические модели для исследования комбат-дизайна Аллодов Онлайн.</p><p class="note">Исследуем, как архитектура статов меняет бой. Реальные подсказки клиента отделены от условных экспериментальных формул.</p><nav aria-label="Модули"><a href="#battle">01 · Сравнение боя</a><a href="#reference" onclick="document.getElementById('reference').open=true">02 · Справочные модели</a><a href="#stats" onclick="document.getElementById('reference').open=true">Современные статы</a><a href="#oldstats" onclick="document.getElementById('reference').open=true">Старые статы</a></nav></header>
 <main>
+<section id="battle">
+<div class="eyebrow">01 / Главный эксперимент</div>
+<h2>Один бой — две системы характеристик</h2>
+<p>Управляйте персонажами одновременно. Меняйте защиту противника и распределение характеристик. Слева — историческая модель взаимных проверок, справа — современная модель условных усилений.</p>
+<style>
+#battle .duel-grid,#battle .config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#battle .duel,#battle .build{background:#121720;border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+#battle .duel:first-child{border-top:3px solid #d5aa67}#battle .duel:last-child{border-top:3px solid #79bce8}
+#battle h3{margin:0 0 8px;font-size:19px}
+#battle .arena{background:radial-gradient(ellipse at 50% 85%,#3b4341,#202733 55%,#161b24);border:1px solid #48525d;border-radius:8px;padding:10px}
+#battle .arena svg{display:block;width:100%;height:auto;max-height:160px}
+#battle .fighters{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#battle .fighter-label,#battle .line{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+#battle .line{padding:5px 0;border-bottom:1px solid var(--line)}
+#battle .track{height:12px;background:#423038;border-radius:4px;overflow:hidden;margin:5px 0}
+#battle .fill{height:100%;background:#79b98c;transition:width .25s ease}
+#battle .actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#battle button{border:1px solid #596476;background:#273344;color:var(--ink);border-radius:6px;padding:10px 13px;font:inherit;cursor:pointer}
+#battle button.primary{background:#b18b52;color:#121820;font-weight:700}
+#battle button:hover:not(:disabled){border-color:var(--gold)}#battle button:disabled{opacity:.4;cursor:not-allowed}
+#battle .last{font-weight:650;font-size:19px;color:var(--gold);min-height:44px;margin:8px 0}
+#battle .log{font-size:12px;color:var(--muted);max-height:145px;overflow:auto;background:#0f141b;border-radius:5px;padding:7px;margin-top:12px}
+#battle .log div{padding:4px 0;border-bottom:1px solid #28303b}
+#battle .mini{font-size:12px;color:var(--muted)}
+#battle .summary{padding:12px;background:#262b34;border-left:3px solid var(--gold);margin:14px 0}
+#battle .build label{margin-top:12px}#battle .build input{margin-bottom:8px}
+#battle details{margin-top:16px}#battle summary{cursor:pointer;color:var(--blue)}
+@media(max-width:750px){#battle .duel-grid,#battle .config-grid{grid-template-columns:1fr}}
+</style>
+<p class="note"><b>Экспериментальная модель.</b> Старые формулы не найдены: нормированные очки и вероятности условны. Современные бонусы калиброваны по снимкам Мистика, но их совместное применение и изменение шкалы Решимости — допущения. Здоровье, темп и стартовый обычный удар при нейтральной защите одинаковы. Мана, GCD, классовые умения и контроль пока исключены: мы сравниваем именно архитектуру статов.</p>
+<div class="controls">
+<label>Противник<select id="bprofile"><option value="neutral">Обычная защита</option><option value="dodge">Высокое Проворство (старое)</option><option value="armor">Высокая броня (обе модели)</option><option value="instinct">Высокий Инстинкт (обе модели)</option><option value="caution">Высокая Осторожность (новое)</option></select></label>
+<label>Здоровье участников<select id="bhp"><option value="100000">100 000</option><option value="200000">200 000</option><option value="300000">300 000</option></select></label>
+<label>Результат атаки<select id="brng"><option value="sample">Случайные исходы</option><option value="mean">Ожидаемый средний урон</option></select></label>
+</div>
+<div class="actions"><button type="button" class="primary" id="batk">Атаковать</button><button type="button" id="bguard">Защита</button><button type="button" id="bheal">Исцеление</button><button type="button" id="bauto">10 атак</button><button type="button" id="breset">Начать заново</button></div>
+<p class="mini">Один ход: действие игрока, затем ответ живого противника (6 000 урона). Защита уменьшает ответ на 70%, исцеление восстанавливает до 12 000 HP. Это одинаковые для обеих моделей условные действия, а не реальные умения.</p>
+<div class="duel-grid"><div class="duel" id="bold"></div><div class="duel" id="bnew"></div></div>
+<div class="summary" id="bsummary" aria-live="polite"></div>
+<h3 style="margin-top:24px">Здоровье цели по ходам</h3><svg id="bchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="Динамика здоровья двух целей"></svg>
+<div class="legend"><span><i class="swatch" style="background:#d5aa67"></i>Историческая</span><span><i class="swatch" style="background:#79bce8"></i>Современная</span></div>
+<h3 style="margin-top:24px">Адаптация билда</h3>
+<p>Настройки начинают новый бой с той же последовательностью случайных чисел. Сравните результаты до и после перераспределения.</p>
+<div class="config-grid">
+<div class="build"><h3>До 5.0 · модель статбилда</h3><p class="mini">150 условных единиц между Ловкостью, Точностью и Удачей. Не реальные очки 4.0. Сила и оружие зафиксированы.</p>
+<label>Ловкость <output id="blovout"></output><input type="range" id="blov" min="0" max="100" step="5" value="50"></label>
+<label>Точность <output id="baccout"></output><input type="range" id="bacc" min="0" max="100" step="5" value="50"></label>
+<div class="line"><span>Удача (остаток)</span><b id="bluckout"></b></div><p class="mini">Рост одного стата уменьшает доступный бюджет для других. Подбор максимизирует ожидаемый урон по выбранной цели.</p><button type="button" id="badapt">Подобрать статы под цель</button></div>
+<div class="build"><h3>Сегодня · исходный Мистик</h3><p class="mini">Мастерство 871,5; Решимость 937,7; Беспощадность 473,5; Удача 220,4 по подсказке. 300 дополнительных экспериментальных очков.</p>
+<label>Доп. Мастерство <output id="bmastout"></output><input type="range" id="bmast" min="0" max="300" step="10" value="0"></label>
+<label>Доп. Решимость <output id="bdetout"></output><input type="range" id="bdet" min="0" max="300" step="10" value="0"></label>
+<label>Доп. Беспощадность <output id="bbrutout"></output><input type="range" id="bbrut" min="0" max="300" step="10" value="0"></label><div class="line"><span>Свободные очки</span><b id="bpoolout"></b></div><p class="mini">Изменение бонусов оценивается линейно по одному наблюдению.</p></div>
+</div><div class="actions"><button type="button" id="brestore">Сбросить билды</button></div>
+<details><summary>Сценарий демонстрации для ролика</summary><p>Сначала выберите обычную защиту и выполните несколько атак. Затем выберите высокое Проворство и повторите. Посмотрите, как изменяется ожидаемый урон слева и почему справа такой проверки нет. Нажмите «Подобрать статы под цель». Изучите, от каких характеристик пришлось отказаться. Затем выберите высокую Осторожность, чтобы продемонстрировать современное взаимодействие защиты с Беспощадностью. В режиме среднего урона можно исключить влияние удачного или неудачного броска.</p></details>
+<details><summary>Формулы и ограничения</summary><p>Старая условная модель: шанс уклонения = clamp(0,10 + (Проворство − Ловкость)/100; 0; 0,7); снижение бронёй = clamp(0,20 + (Броня − Точность)/200; 0; 0,8). Среди попавших ударов P(крит) = clamp(0,20 + (Удача − Инстинкт)/100; 0; 0,8); P(скользящий) = clamp(0,20 − (Удача − Инстинкт)/100; 0; 1−P(крит)). Крит ×2, скользящий ×0,5. Функции условные; структура взаимодействий взята из материалов 2012–2013 гг.</p>
+<p>Новая модель: обычный удар = 12 500 / 1,436 × (1+Мастерство) × (1+Решимость × шкала) × (1+Беспощадность × потерянный HP) × (1−броня) × (1−Осторожность при HP&lt;40%). Исходное Мастерство 43,6%, Решимость 70,3% при полной шкале, Беспощадность 50,8% при полностью потерянном HP. Критический шанс 17,6%, крит ×1,5 × (1−Инстинкт). Последнее — непроверенная трактовка Инстинкта. Делитель 1,436 нормирует обычный удар. Броня — условный процент, не серверный делитель. Шкала Решимости в модели: +15 п.п. за атаку, +5,25 за исцеление, −10 за защиту. Серверная динамика неизвестна.</p>
+<p>Нейтральная цель: старые Проворство, Броня, Инстинкт по 50; новые броня 20%, Инстинкт 21%, Осторожность 28,92%. Высокие профили: Проворство 85; Броня 90 / 40%; Инстинкт 85 / 30%; Осторожность 45%. Равенство исходного обычного удара не гарантирует равного ожидаемого урона. Результаты не являются реальными TTK или балансом Аллодов. Источники и подробные характеристики — в справочных разделах.</p></details>
+</section>
+<details id="reference" style="margin:22px 0"><summary style="cursor:pointer;color:var(--blue);font-size:20px;margin-bottom:16px">Справочные данные и отдельные модели</summary>
 <section id="balance"><div class="eyebrow">01 / Balance design</div><h2>Одинаковый результат, разные классы</h2><p class="muted">Три профиля нанесения урона. На полном интервале 60 секунд суммарный урон одинаков, но на коротких интервалах различается.</p>
 <div class="controls"><label>Длительность боя <output id="bout"></output><input id="bt" type="range" min="1" max="60" value="60"></label><label>Представление<select id="bm"><option value="sum">Накопленный урон</option><option value="dps">Урон за секунду</option></select></label></div>
 <svg id="bc" class="chart" viewBox="0 0 800 320" role="img" aria-label="График трех профилей урона"></svg>
@@ -133,7 +192,8 @@
 <p>Для справки: <a href="https://allods.ru/about.php?show=stats">официальное описание характеристик</a>. Актуальные численные значения выше получены со снимков, а не из справочника.</p>
 </details>
 </section>
-</main><footer>Версия 0.4 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
+</details>
+</main><footer>Версия 0.5 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -288,6 +348,50 @@ $('oldflow').innerHTML=h;$('oldformula').innerHTML=formula;
 $('oldtable').innerHTML=rows.map(([n,d,p,r])=>{const active=r==='both'||r===res;return '<tr class="'+(active?'':'old-inactive')+'"><td><b>'+n+'</b></td><td>'+d+'</td><td>'+p+'</td><td>'+(active?'<span class="old-active-label">Применима</span>':'Не основной стат')+'</td></tr>';}).join('');
 }
 ['oldresource','oldaction'].forEach(id=>$(id).addEventListener('change',renderOld));renderOld();
+})();
+
+
+(function(){
+const E=id=>document.getElementById(id),N=id=>Number(E(id).value),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),F=x=>fmt(x,0),P=x=>fmt(x*100,1)+'%',base=12500;
+const oldIds=['blov','bacc'],newIds=['bmast','bdet','bbrut'];
+const neutral={e:50,a:50,i:50,armor:.2,inst:.21,caution:.2892};
+const profiles={neutral,dodge:{...neutral,e:85},armor:{...neutral,a:90,armor:.4},instinct:{...neutral,i:85,inst:.30},caution:{...neutral,caution:.45}};
+let a,b,turn,seed,hist;
+function rng(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+function cfg(){return {p:profiles[E('bprofile').value]||neutral,max:N('bhp')||100000,mean:E('brng').value==='mean',lov:N('blov'),acc:N('bacc'),luck:150-N('blov')-N('bacc'),master:.436*(871.5+N('bmast'))/871.5,det:.703*(937.7+N('bdet'))/937.7,brut:.508*(473.5+N('bbrut'))/473.5};}
+function old(c){const p=c.p,dodge=cl(.1+(p.e-c.lov)/100,0,.7),armor=cl(.2+(p.a-c.acc)/200,0,.8),crit=cl(.2+(c.luck-p.i)/100,0,.8),glance=cl(.2-(c.luck-p.i)/100,0,1-crit),ordinary=base*(1-armor);return {dodge,armor,crit,glance,ordinary,mean:ordinary*(1-dodge)*(2*crit+.5*glance+1-crit-glance)};}
+function modern(c,s){const hp=s.target/c.max,det=c.det*s.resolve/100,brut=c.brut*(1-hp),caution=hp<.4?c.p.caution:0,ordinary=base/1.436*(1+c.master)*(1+det)*(1+brut)*(1-c.p.armor)*(1-caution),critMult=1.5*(1-c.p.inst),crit=.176;return {det,brut,caution,ordinary,critMult,crit,mean:ordinary*(1-crit+crit*critMult)};}
+function fresh(max){return {hp:max,target:max,resolve:0,damage:0,actions:0,miss:0,crits:0,glances:0,last:'Готов к бою',log:[],calc:null};}
+function reset(){const c=cfg();a=fresh(c.max);b=fresh(c.max);turn=0;seed=20261201;hist=[[0,c.max,c.max]];render();}
+const active=s=>s.hp>0&&s.target>0;
+function hit(x,isOld,u,v,mean){if(mean)return [x.mean,'Средний урон'];if(isOld&&u<x.dodge)return [0,'Уклонение'];if(v<x.crit)return [x.ordinary*(isOld?2:x.critMult),'Критический удар'];if(isOld&&v<x.crit+x.glance)return [x.ordinary*.5,'Скользящий удар'];return [x.ordinary,'Обычный удар'];}
+function advance(s,type,isOld,c,u,v){if(!active(s))return;const x=isOld?old(c):modern(c,s);s.calc=x;s.actions++;let response=6000;
+if(type==='attack'){const [value,name]=hit(x,isOld,u,v,c.mean),d=Math.min(s.target,Math.round(value));s.target-=d;s.damage+=d;s.last=name+' · '+F(d);if(name==='Уклонение')s.miss++;if(name==='Критический удар')s.crits++;if(name==='Скользящий удар')s.glances++;if(!isOld)s.resolve=cl(s.resolve+15,0,100);}
+else if(type==='guard'){response*=.3;s.last='Защита · −70% ответа';if(!isOld)s.resolve=cl(s.resolve-10,0,100);}
+else {const healed=Math.min(c.max-s.hp,12000);s.hp+=healed;s.last='Исцеление · +'+F(healed);if(!isOld)s.resolve=cl(s.resolve+5.25,0,100);}
+let entry=s.last;if(s.target>0){const d=Math.min(s.hp,response);s.hp-=d;entry+=' | ответ −'+F(d);}if(!active(s))entry+=s.target<=0?' | Победа':' | Поражение';s.log.unshift('Ход '+turn+' · '+entry);}
+function step(type,draw=true){if(!active(a)&&!active(b))return;turn++;const c=cfg(),u=rng(),v=rng();advance(a,type,true,c,u,v);advance(b,type,false,c,u,v);hist.push([turn,a.target,b.target]);if(draw)render();}
+function row(n,v){return '<div class="line"><span>'+n+'</span><b>'+v+'</b></div>'}
+function bar(n,h,max,col){return '<div><div class="fighter-label"><span>'+n+'</span><b>'+F(h)+'</b></div><div class="track"><div class="fill" style="width:'+100*h/max+'%;background:'+col+'"></div></div></div>';}
+function figure(x,c,alive,flip){return '<g transform="translate('+x+' 0) scale('+(flip?-1:1)+' 1)" opacity="'+(alive?1:.25)+'" fill="'+c+'" stroke="'+c+'" stroke-width="3"><ellipse cx="0" cy="111" rx="33" ry="7" fill="#121720" stroke="none"/><circle cx="0" cy="39" r="13"/><path d="M-14 58H14L21 96H-21Z"/><path d="M-10 92L-15 108M10 92L15 108M15 65L41 49" stroke-linecap="round"/><path d="M38 43L61 21L50 55Z" fill="#dbe4ef"/></g>';}
+function card(s,c,isOld){const x=s.calc||(isOld?old(c):modern(c,s)),col=isOld?'#d5aa67':'#79bce8';let h='<h3>'+(isOld?'До 5.0 · историческая модель':'Сегодня · современная модель')+'</h3><div class="arena"><div class="fighters">'+bar('Персонаж',s.hp,c.max,'#79b98c')+bar('Противник',s.target,c.max,'#d77d6e')+'</div><svg viewBox="0 0 320 130" aria-hidden="true">'+figure(70,col,s.hp>0,false)+figure(250,'#cf796c',s.target>0,true)+(s.last.includes('удар')||s.last.includes('урон')||s.last.includes('Уклонение')?'<path d="M130 58H190" stroke="'+col+'" stroke-width="2" stroke-dasharray="'+(s.last.includes('Уклонение')?'3 4':'0')+'"/>':'')+'</svg></div><div class="last">'+s.last+'</div>';
+if(!isOld)h+=bar('Шкала Решимости',s.resolve,100,'#d7b16d');
+h+=row('Нанесено / действий',F(s.damage)+' / '+s.actions)+row('Состояние',s.target<=0?'Победа':s.hp<=0?'Поражение':'В бою')+'<p class="mini">'+(s.calc?'Расчёт перед последним действием':'Расчёт первой атаки')+'</p>';
+if(isOld)h+=row('Ловкость ↔ Проворство',c.lov+' / '+c.p.e)+row('Шанс уклонения',P(x.dodge))+row('Точность ↔ Броня',c.acc+' / '+c.p.a)+row('Снижение бронёй',P(x.armor))+row('Удача ↔ Инстинкт',c.luck+' / '+c.p.i)+row('Крит / скользящий при попадании',P(x.crit)+' / '+P(x.glance))+row('Промахи / скользящие / криты',s.miss+' / '+s.glances+' / '+s.crits);
+else h+=row('Мастерство','+'+P(c.master))+row('Решимость','+'+P(x.det))+row('Беспощадность','+'+P(x.brut))+row('Броня','−'+P(c.p.armor))+row('Осторожность',x.caution?'−'+P(x.caution):'Не активна')+row('Удача / Инстинкт',P(x.crit)+' / '+P(c.p.inst))+row('Критический множитель','×'+fmt(x.critMult,3));
+return h+row('Обычный удар',F(x.ordinary))+row('Средний урон за попытку',F(x.mean))+'<div class="log">'+(s.log.length?s.log.map(t=>'<div>'+t+'</div>').join(''):'Журнал боя пуст.')+'</div>';}
+function chart(c){const xmax=Math.max(10,turn),max=c.max;let s='<path d="M'+L+' '+T+'V'+B+'H'+R+'" stroke="#566174" fill="none"/>';for(let i=0;i<=4;i++){const y=max*i/4,py=sy(y,max);s+='<path d="M'+L+' '+py+'H'+R+'" stroke="#343c4b" stroke-dasharray="4 5"/><text x="'+(L-8)+'" y="'+(py+4)+'" text-anchor="end">'+F(y)+'</text>';}const tick=Math.ceil(xmax/5);for(let t=0;t<=xmax;t+=tick)s+='<text x="'+sx(t,xmax)+'" y="298" text-anchor="middle">'+t+'</text>';s+=graph(hist.map(z=>[z[0],z[1]]),xmax,max,'#d5aa67',true)+graph(hist.map(z=>[z[0],z[2]]),xmax,max,'#79bce8',true);E('bchart').innerHTML=s;}
+function render(){const c=cfg();E('blovout').textContent=c.lov;E('baccout').textContent=c.acc;E('bluckout').textContent=c.luck;for(const id of newIds)E(id+'out').textContent='+'+N(id);E('bpoolout').textContent=300-newIds.reduce((s,id)=>s+N(id),0);E('bold').innerHTML=card(a,c,true);E('bnew').innerHTML=card(b,c,false);chart(c);
+const why={neutral:'При равном стартовом обычном ударе старая модель зависит от нескольких проверок; современная — от заполнения Решимости и потери HP целью.',dodge:'Высокое Проворство ухудшает прохождение старых атак. Повышая Ловкость, приходится жертвовать Точностью или Удачей. В новой модели нет такой проверки.',armor:'Броня есть в обеих моделях. В старой её можно отдельно преодолевать Точностью.',instinct:'Старый Инстинкт меняет вероятность критического исхода, современный — величину критического урона.',caution:'Современная Осторожность противодействует росту Беспощадности ниже 40% HP. Это пример сохранившейся контригры статов.'};
+E('bsummary').innerHTML='<b>Ход '+turn+' · что показывает эксперимент</b><br>'+why[E('bprofile').value]+'<br><small>Ожидаемый урон следующей атаки: '+(active(a)?F(old(c).mean):'—')+' / '+(active(b)?F(modern(c,b).mean):'—')+'. Это модельные значения.</small>';
+for(const id of ['batk','bguard','bheal','bauto'])E(id).disabled=!active(a)&&!active(b);}
+function adjustOld(id){const other=oldIds.find(k=>k!==id),v=N(other);E(id).value=String(cl(N(id),Math.max(0,50-v),Math.min(100,150-v)));reset();}
+function adjustNew(id){const sum=newIds.filter(k=>k!==id).reduce((s,k)=>s+N(k),0);E(id).value=String(cl(N(id),0,300-sum));reset();}
+E('batk').addEventListener('click',()=>step('attack'));E('bguard').addEventListener('click',()=>step('guard'));E('bheal').addEventListener('click',()=>step('heal'));E('bauto').addEventListener('click',()=>{for(let i=0;i<10&&(active(a)||active(b));i++)step('attack',false);render();});E('breset').addEventListener('click',reset);
+['bprofile','bhp','brng'].forEach(id=>E(id).addEventListener('change',reset));oldIds.forEach(id=>E(id).addEventListener('input',()=>adjustOld(id)));newIds.forEach(id=>E(id).addEventListener('input',()=>adjustNew(id)));
+E('badapt').addEventListener('click',()=>{const c=cfg();let best=-1,pair=[50,50];for(let l=0;l<=100;l+=5)for(let p=0;p<=100;p+=5){const k=150-l-p;if(k<0||k>100)continue;const d=old({...c,lov:l,acc:p,luck:k}).mean;if(d>best){best=d;pair=[l,p];}}E('blov').value=String(pair[0]);E('bacc').value=String(pair[1]);reset();});
+E('brestore').addEventListener('click',()=>{E('blov').value='50';E('bacc').value='50';newIds.forEach(id=>E(id).value='0');reset();});
+reset();
 })();
 
 </script></body></html>
