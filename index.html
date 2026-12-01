@@ -214,10 +214,29 @@
 #battle .wound-drops{position:absolute;inset:1px auto 1px 0;width:25%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;overflow:hidden;padding:0 1px;z-index:1;box-sizing:border-box}
 #battle .wound-drop{display:block;min-width:0;width:100%;height:100%;max-width:11px;max-height:16px}
 #battle .wound-drop svg{display:block;width:100%;height:100%;max-height:16px}
+
+/* Controlled balance experiments */
+#battle #balancelab{padding:12px;border:1px solid var(--line);border-radius:8px;background:#151c25}
+#battle #balancelab>summary{font-weight:650}
+#battle #balancelab h3{margin:14px 0 6px;font-size:16px}
+#battle .lab-intro{margin:12px 0 16px}
+#battle .lab-era{border-top:1px solid var(--line);margin-top:16px;padding-top:6px}
+#battle .lab-matrices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:10px 0 16px}
+#battle .lab-matrices>div{min-width:0}
+#battle table.matchup td,#battle table.matchup th{text-align:center}
+#battle table.matchup th:first-child{text-align:left}
+#battle table.matchup td{background:#242d38;font-variant-numeric:tabular-nums;min-width:55px}
+#battle table.matchup td b{display:block;font-size:14px}
+#battle table.matchup td small{display:block;color:#bbc4d0;font-size:10px}
+#battle table.matchup td.advantage{background:#284939}
+#battle table.matchup td.disadvantage{background:#4b3031}
+#battle table.matchup td.mirror{background:#303644}
+@media(max-width:850px){#battle .lab-matrices{grid-template-columns:1fr}}
 </style>
 <p class="mini">Условная симуляция, не точная копия клиента. <a href="https://github.com/Dmitrij188/allods-combat-lab/blob/main/MODEL.md">Параметры и ограничения модели</a>.</p>
 <div class="battle-controls"><div class="controls">
 <label>Темп боя<select id="simtempo"><option value="same">Одинаковый GCD: 1,5 с</option><option value="contrast" selected>Эксперимент: 1,5 с / 1,0 с</option><option value="slow">Одинаковый GCD: 2,0 с</option></select></label>
+<label>Профиль баланса<select id="balanceprofile"><option value="calibrated" selected>Калиброванный</option><option value="raw">Исходный (0.24)</option></select></label>
 <label>Скорость симуляции<select id="simspeed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 </div>
 <div class="toolbar"><button type="button" class="primary" id="simplay">Начать бой</button><button type="button" id="simstep">Шаг 0,25 с</button><button type="button" id="simreset">Сброс</button><button type="button" id="simauto">Переключить автобой</button><b id="simclock">0 с</b></div></div>
@@ -228,7 +247,11 @@
 </div><div class="analysis-chart"><h3>Здоровье участников во времени</h3>
 <svg id="simchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График здоровья четырёх бойцов"></svg>
 <div class="legend"><span><i class="swatch" style="background:#d5aa67"></i>Старый персонаж</span><span><i class="swatch" style="background:#d58b7a"></i>Старая цель</span><span><i class="swatch" style="background:#79bce8"></i>Новый персонаж</span><span><i class="swatch" style="background:#b49ae8"></i>Новая цель</span></div></div></div>
-<details><summary>Способности</summary><div class="scroll"><table><thead><tr><th>Умение</th><th>Эффект</th><th>Каст, с</th><th>КД, с</th><th>Мана / энергия</th><th>Классовый ресурс</th></tr></thead><tbody id="simskillsref"></tbody></table></div><p class="mini">Умения выбранных классов. Численные коэффициенты модели условные.</p></details>
+<details id="balancelab"><summary>Лаборатория баланса · Balance Lab</summary>
+<div class="lab-intro"><h3>Эталон эффективности</h3><p class="mini">Цель: 2 222 эффективного DPS при 60 с атаки неподвижной цели. Контрольные условия: GCD 1,5 с, нейтральные характеристики, базовая защита цели 20%, без ответных атак и истощения маны/энергии. Классовые заряды, касты и эффекты сохранены. Коэффициенты нормируют базовые числа урона, лечения и поглощения, но не TTK дуэлей.</p><div id="referencecalibration"></div></div>
+<h3>Матрица матчапов</h3><p class="mini">Сбалансированные билды. Обе эпохи, оба профиля и все направленные сочетания четырёх классов. В каждой ячейке — процент побед игрока от всех боёв и медианная длительность (включая лимит 180 с); дополнительные метрики доступны при наведении. Случайные последовательности начинаются с одинаковых seed. Темп фиксируется по выбранной настройке при запуске.</p>
+<div class="toolbar"><label>Боёв на матчап и профиль<select id="labcount"><option value="10">10 (640 всего)</option><option value="30">30 (1 920 всего)</option><option value="100">100 (6 400 всего)</option></select></label><button class="primary" type="button" id="labstart">Рассчитать матрицу</button><button type="button" id="labcancel" disabled>Остановить</button></div><progress id="labprogress" max="640" value="0" style="width:100%;accent-color:var(--gold)"></progress><p class="mini" id="labstatus">Готов к расчёту</p><div id="labresults"></div><p class="mini">APM — действия в минуту; бурст — средний максимум фактического урона игрока в скользящем окне 5 с, в % максимального HP цели; касты и контроль — среднее время за бой; истощение — время ниже 3% маны/энергии. Результаты относятся к экспериментальной модели и не подтверждают фактический баланс игры.</p>
+</details><details><summary>Способности</summary><div class="scroll"><table><thead><tr><th>Умение</th><th>Эффект</th><th>Каст, с</th><th>КД, с</th><th>Мана / энергия</th><th>Классовый ресурс</th></tr></thead><tbody id="simskillsref"></tbody></table></div><p class="mini">Описания исходных способностей. В тултипах отображаются базовые величины выбранного профиля; численные коэффициенты модели условные.</p></details>
 <dialog id="statdialog" aria-labelledby="statdialogtitle"><div class="stat-dialog-header"><h2 id="statdialogtitle">Характеристики</h2><p class="mini">Распределите ровно 1 000 очков у каждого бойца. Эффекты пересчитываются сразу. Применение изменений перезапустит поединки.</p></div><div id="statdialogbody"></div><div class="stat-dialog-footer"><button type="button" id="statcancel">Отмена</button><button type="button" id="statapply" class="primary">Применить</button></div></dialog><div id="skilltooltip" role="tooltip" hidden></div></section>
 <details id="reference" style="margin:22px 0"><summary style="cursor:pointer;color:var(--blue);font-size:20px;margin-bottom:16px">Дополнительные модели</summary>
 <section id="balance"><div class="eyebrow">01 / Balance design</div><h2>Одинаковый результат, разные классы</h2><p class="muted">Три профиля нанесения урона. На полном интервале 60 секунд суммарный урон одинаков, но на коротких интервалах различается.</p>
@@ -240,7 +263,7 @@
 <div class="controls"><label>Запас маны <output id="mout"></output><input id="mp" type="range" min="1000" max="20000" step="500" value="10000"></label><label>Стоимость умения <output id="cout"></output><input id="mc" type="range" min="50" max="500" step="25" value="250"></label><label>Регенерация в секунду <output id="rout"></output><input id="mr" type="range" min="0" max="300" step="10" value="100"></label><label>Умений в минуту <output id="aout"></output><input id="ma" type="range" min="10" max="90" step="5" value="60"></label></div>
 <svg id="mchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График остатка маны"></svg><div class="metrics" id="mmetrics"></div></section>
 </details>
-</main><footer>Версия 0.24 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
+</main><footer>Версия 0.25 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -264,4 +287,4 @@ function balance(){const t=val('bt'),mode=$('bm').value; $('bout').textContent=t
 function mana(){const mp=val('mp'),c=val('mc'),r=val('mr'),a=val('ma'),drain=c*a/60-r,oom=drain>0?mp/drain:Infinity;[['mout',mp],['cout',c],['rout',r],['aout',a]].forEach(([id,n])=>$(id).textContent=fmt(n));let s=axes(120,mp,y=>fmt(y),30);s+=graph(Array.from({length:121},(_,i)=>[i,Math.max(0,Math.min(mp,mp-drain*i))]),120,mp,colors[2]);if(oom<=120)s+='<path d="M'+sx(oom,120)+' '+T+'V'+B+'" stroke="'+colors[0]+'" stroke-dasharray="5 5"/>'; $('mchart').innerHTML=s;$('mmetrics').innerHTML=metric('Чистый расход / с',fmt(drain,1))+metric('Время до истощения',Number.isFinite(oom)?fmt(oom,1)+' с':'Не истощается')+metric('Устойчивый APM',fmt(r*60/c,1));}
 ['bt','bm'].forEach(id=>$(id).addEventListener('input',balance));['mp','mc','mr','ma'].forEach(id=>$(id).addEventListener('input',mana));balance();mana();
 const battle=$('battle'),fullButton=$('simfullscreen');function syncFull(){const active=document.fullscreenElement===battle||battle.classList.contains('expanded');fullButton.textContent=active?'Выйти из полноэкранного режима':'На весь экран';fullButton.setAttribute('aria-pressed',String(active));}fullButton.addEventListener('click',async()=>{if(document.fullscreenElement===battle){await document.exitFullscreen();return;}if(battle.classList.contains('expanded')){battle.classList.remove('expanded');syncFull();return;}try{if(!battle.requestFullscreen)throw Error('Unsupported');await battle.requestFullscreen();}catch{battle.classList.add('expanded');syncFull();}});document.addEventListener('fullscreenchange',syncFull);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&battle.classList.contains('expanded')){battle.classList.remove('expanded');syncFull();}});
-</script><script src="classes.js?v=0.19"></script><script src="combat-class.js?v=0.24"></script></body></html>
+</script><script src="classes.js?v=0.19"></script><script src="calibration.js?v=0.25"></script><script src="combat-balance.js?v=0.25"></script></body></html>
