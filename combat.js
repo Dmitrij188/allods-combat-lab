@@ -3,7 +3,7 @@
 'use strict';
 const E=id=>document.getElementById(id),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),fmt=(x,n=0)=>Number(x).toLocaleString('ru-RU',{maximumFractionDigits:n}),pct=x=>fmt(x*100,1)+'%',dt=.25;
 const CLASS_MAX=5;
-const DAMAGE_VARIANCE=.15;
+const DAMAGE_VARIANCE=.20;
 const skills={
 bolt:{n:'Быстрая атака',kind:'attack',cast:0,cd:0,cost:300,power:5500,generate:1},
 heavy:{n:'Мощный каст',kind:'attack',cast:2,cd:5,cost:650,power:12500,consume:3},
