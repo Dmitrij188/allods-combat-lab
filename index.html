@@ -87,7 +87,7 @@
 <label>Темп боя<select id="simtempo"><option value="same">Одинаковый GCD: 1,5 с</option><option value="contrast" selected>Эксперимент: 1,5 с / 1,0 с</option><option value="slow">Одинаковый GCD: 2,0 с</option></select></label>
 <label>Скорость симуляции<select id="simspeed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 </div>
-<div class="toolbar"><button type="button" class="primary" id="simplay">Начать бой</button><button type="button" id="simstep">Шаг 0,25 с</button><button type="button" id="simreset">Сброс</button><button type="button" id="simauto">Переключить автобой</button><b id="simclock">0,00 с</b><small id="simseed"></small></div>
+<div class="toolbar"><button type="button" class="primary" id="simplay">Начать бой</button><button type="button" id="simstep">Шаг 0,25 с</button><button type="button" id="simreset">Сброс</button><button type="button" id="simauto">Переключить автобой</button><b id="simclock">0,00 с</b></div>
 <p class="mini">Ручное управление: одно умение в очереди. Смена экипировки перезапускает бой. Лимит: 180 с.</p>
 <div class="duels" id="simduels"></div>
 <div class="summary" id="simsummary" aria-live="polite"></div>
@@ -107,7 +107,7 @@
 <div class="controls"><label>Запас маны <output id="mout"></output><input id="mp" type="range" min="1000" max="20000" step="500" value="10000"></label><label>Стоимость умения <output id="cout"></output><input id="mc" type="range" min="50" max="500" step="25" value="250"></label><label>Регенерация в секунду <output id="rout"></output><input id="mr" type="range" min="0" max="300" step="10" value="100"></label><label>Умений в минуту <output id="aout"></output><input id="ma" type="range" min="10" max="90" step="5" value="60"></label></div>
 <svg id="mchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График остатка маны"></svg><div class="metrics" id="mmetrics"></div></section>
 </details>
-</main><footer>Версия 0.14 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
+</main><footer>Версия 0.15 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -130,4 +130,4 @@ function balance(){const t=val('bt'),mode=$('bm').value; $('bout').textContent=t
  ['Бурст','Нарастающий','Стабильный'].forEach((name,k)=>{let sum=0,pts=mode==='sum'?[[0,0]]:[[0,damage(0,k)]];for(let i=0;i<t;i++){sum+=damage(i,k);pts.push([i+1,mode==='sum'?sum:damage(Math.min(i+1,t-1),k)]);}s+=graph(pts,60,maxY,colors[k],mode==='dps');m+=metric(name,fmt(sum));});$('bc').innerHTML=s;$('bmetrics').innerHTML=m;}
 function mana(){const mp=val('mp'),c=val('mc'),r=val('mr'),a=val('ma'),drain=c*a/60-r,oom=drain>0?mp/drain:Infinity;[['mout',mp],['cout',c],['rout',r],['aout',a]].forEach(([id,n])=>$(id).textContent=fmt(n));let s=axes(120,mp,y=>fmt(y),30);s+=graph(Array.from({length:121},(_,i)=>[i,Math.max(0,Math.min(mp,mp-drain*i))]),120,mp,colors[2]);if(oom<=120)s+='<path d="M'+sx(oom,120)+' '+T+'V'+B+'" stroke="'+colors[0]+'" stroke-dasharray="5 5"/>'; $('mchart').innerHTML=s;$('mmetrics').innerHTML=metric('Чистый расход / с',fmt(drain,1))+metric('Время до истощения',Number.isFinite(oom)?fmt(oom,1)+' с':'Не истощается')+metric('Устойчивый APM',fmt(r*60/c,1));}
 ['bt','bm'].forEach(id=>$(id).addEventListener('input',balance));['mp','mc','mr','ma'].forEach(id=>$(id).addEventListener('input',mana));balance();mana();
-</script><script src="combat.js?v=0.14"></script></body></html>
+</script><script src="combat.js?v=0.15"></script></body></html>
