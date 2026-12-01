@@ -14,7 +14,7 @@
 <section id="battle">
 <div class="eyebrow">01 / Сравнительный боевой стенд</div>
 <div class="battle-heading"><h2>Сравнение боя</h2><button type="button" id="simfullscreen" aria-pressed="false">На весь экран</button></div>
-<p>Выберите экипировку игрока и противника, затем запустите бой вручную или через AI.</p>
+<p>Выберите класс и экипировку каждого участника, затем запустите бой вручную или через AI.</p>
 <style>
 #battle .duels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 #battle .duel{background:#121720;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
@@ -126,6 +126,18 @@
 @media(max-width:1050px){#battle .analysis-grid{grid-template-columns:1fr}header nav{margin-left:0}}
 @media(max-width:820px){#battle .duels{grid-template-columns:1fr}#battle .battle-controls .controls{width:100%}#battle .battle-controls label{flex:1;min-width:0}}
 @media(max-width:420px){#battle .skill-frame{width:50px;height:50px}#battle .skills{grid-template-columns:repeat(auto-fit,minmax(55px,1fr))}}
+
+/* Class effect strip: positive effects and hostile effects use distinct borders. */
+#battle .fighters>div{min-width:0}
+#battle .fighter-label{flex-wrap:wrap;column-gap:6px;row-gap:0}
+#battle .fighters [id$="effects"]{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;min-height:33px;margin-top:5px}
+#battle .effect-icon{position:relative;display:inline-flex;width:30px;height:30px;flex:0 0 30px;border:1px solid #78bc91;border-radius:4px;isolation:isolate;overflow:hidden;background:#18202a;vertical-align:middle}
+#battle .effect-icon.negative{border-color:#d97c70}
+#battle .effect-icon svg{width:100%;height:100%;display:block}
+#battle .effect-time{position:absolute;bottom:0;left:0;right:0;background:#080b13c9;color:#fff;text-align:center;font-size:8px;font-weight:700;line-height:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#battle .effect-stack{position:absolute;right:1px;top:1px;min-width:12px;padding:0 2px;background:#111720d9;color:#fff;font-size:10px;font-weight:700;text-align:center;line-height:13px;border-radius:2px}
+#battle .skills,#battle .new .skills{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+@media(max-width:420px){#battle .skills,#battle .new .skills{grid-template-columns:repeat(auto-fit,minmax(55px,1fr))}}
 </style>
 <p class="mini">Условная симуляция, не точная копия клиента. <a href="https://github.com/Dmitrij188/allods-combat-lab/blob/main/MODEL.md">Параметры и ограничения модели</a>.</p>
 <div class="battle-controls"><div class="controls">
@@ -140,7 +152,7 @@
 </div><div class="analysis-chart"><h3>Здоровье участников во времени</h3>
 <svg id="simchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График здоровья четырёх бойцов"></svg>
 <div class="legend"><span><i class="swatch" style="background:#d5aa67"></i>Старый персонаж</span><span><i class="swatch" style="background:#d58b7a"></i>Старая цель</span><span><i class="swatch" style="background:#79bce8"></i>Новый персонаж</span><span><i class="swatch" style="background:#b49ae8"></i>Новая цель</span></div></div></div>
-<details><summary>Способности</summary><div class="scroll"><table><thead><tr><th>Умение</th><th>Эффект</th><th>Каст, с</th><th>КД, с</th><th>Мана (старая)</th><th>Класс. ресурс (новая)</th></tr></thead><tbody id="simskillsref"></tbody></table></div><p class="mini">Мана — только в старой модели. Классовый ресурс — только в современной.</p></details>
+<details><summary>Способности</summary><div class="scroll"><table><thead><tr><th>Умение</th><th>Эффект</th><th>Каст, с</th><th>КД, с</th><th>Мана / энергия</th><th>Классовый ресурс</th></tr></thead><tbody id="simskillsref"></tbody></table></div><p class="mini">Умения выбранных классов. Численные коэффициенты модели условные.</p></details>
 <div id="skilltooltip" role="tooltip" hidden></div></section>
 <details id="reference" style="margin:22px 0"><summary style="cursor:pointer;color:var(--blue);font-size:20px;margin-bottom:16px">Дополнительные модели</summary>
 <section id="balance"><div class="eyebrow">01 / Balance design</div><h2>Одинаковый результат, разные классы</h2><p class="muted">Три профиля нанесения урона. На полном интервале 60 секунд суммарный урон одинаков, но на коротких интервалах различается.</p>
@@ -152,7 +164,7 @@
 <div class="controls"><label>Запас маны <output id="mout"></output><input id="mp" type="range" min="1000" max="20000" step="500" value="10000"></label><label>Стоимость умения <output id="cout"></output><input id="mc" type="range" min="50" max="500" step="25" value="250"></label><label>Регенерация в секунду <output id="rout"></output><input id="mr" type="range" min="0" max="300" step="10" value="100"></label><label>Умений в минуту <output id="aout"></output><input id="ma" type="range" min="10" max="90" step="5" value="60"></label></div>
 <svg id="mchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График остатка маны"></svg><div class="metrics" id="mmetrics"></div></section>
 </details>
-</main><footer>Версия 0.18 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
+</main><footer>Версия 0.19 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -176,4 +188,4 @@ function balance(){const t=val('bt'),mode=$('bm').value; $('bout').textContent=t
 function mana(){const mp=val('mp'),c=val('mc'),r=val('mr'),a=val('ma'),drain=c*a/60-r,oom=drain>0?mp/drain:Infinity;[['mout',mp],['cout',c],['rout',r],['aout',a]].forEach(([id,n])=>$(id).textContent=fmt(n));let s=axes(120,mp,y=>fmt(y),30);s+=graph(Array.from({length:121},(_,i)=>[i,Math.max(0,Math.min(mp,mp-drain*i))]),120,mp,colors[2]);if(oom<=120)s+='<path d="M'+sx(oom,120)+' '+T+'V'+B+'" stroke="'+colors[0]+'" stroke-dasharray="5 5"/>'; $('mchart').innerHTML=s;$('mmetrics').innerHTML=metric('Чистый расход / с',fmt(drain,1))+metric('Время до истощения',Number.isFinite(oom)?fmt(oom,1)+' с':'Не истощается')+metric('Устойчивый APM',fmt(r*60/c,1));}
 ['bt','bm'].forEach(id=>$(id).addEventListener('input',balance));['mp','mc','mr','ma'].forEach(id=>$(id).addEventListener('input',mana));balance();mana();
 const battle=$('battle'),fullButton=$('simfullscreen');function syncFull(){const active=document.fullscreenElement===battle||battle.classList.contains('expanded');fullButton.textContent=active?'Выйти из полноэкранного режима':'На весь экран';fullButton.setAttribute('aria-pressed',String(active));}fullButton.addEventListener('click',async()=>{if(document.fullscreenElement===battle){await document.exitFullscreen();return;}if(battle.classList.contains('expanded')){battle.classList.remove('expanded');syncFull();return;}try{if(!battle.requestFullscreen)throw Error('Unsupported');await battle.requestFullscreen();}catch{battle.classList.add('expanded');syncFull();}});document.addEventListener('fullscreenchange',syncFull);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&battle.classList.contains('expanded')){battle.classList.remove('expanded');syncFull();}});
-</script><script src="combat.js?v=0.18"></script></body></html>
+</script><script src="classes.js?v=0.19"></script><script src="combat-class.js?v=0.19"></script></body></html>
