@@ -9,65 +9,70 @@
 </style>
 </head>
 <body>
-<header><div class="eyebrow">Allods Combat Lab / исследовательский прототип</div><h1>Проблема цифр</h1><p>Как правила боевой системы меняют игровой опыт. Интерактивные математические модели для исследования комбат-дизайна Аллодов Онлайн.</p><p class="note">Исследуем, как архитектура статов меняет бой. Реальные подсказки клиента отделены от условных экспериментальных формул.</p><nav aria-label="Модули"><a href="#battle">01 · Сравнение боя</a><a href="#reference" onclick="document.getElementById('reference').open=true">02 · Справочные модели</a><a href="#stats" onclick="document.getElementById('reference').open=true">Современные статы</a><a href="#oldstats" onclick="document.getElementById('reference').open=true">Старые статы</a></nav></header>
+<header><div class="eyebrow">Allods Combat Lab / исследовательский прототип</div><h1>Проблема цифр</h1><p>Как правила боевой системы меняют игровой опыт. Интерактивные математические модели для исследования комбат-дизайна Аллодов Онлайн.</p><p class="note">Сравниваем архитектуру характеристик и динамику боя на воспроизводимых сценариях. Условные параметры явно обозначены.</p><nav aria-label="Модули"><a href="#battle">01 · Сражение</a><a href="#reference" onclick="document.getElementById('reference').open=true">02 · Справочник</a></nav></header>
 <main>
 <section id="battle">
-<div class="eyebrow">01 / Главный эксперимент</div>
-<h2>Один бой — две системы характеристик</h2>
-<p>Управляйте персонажами одновременно. Меняйте защиту противника и распределение характеристик. Слева — историческая модель взаимных проверок, справа — современная модель условных усилений.</p>
+<div class="eyebrow">01 / Сравнительный боевой стенд</div>
+<h2>Две системы. Два самостоятельных поединка.</h2>
+<p>Выберите готовые комплекты экипировки для каждого участника. Сражайтесь вручную или включите ботов. Противник самостоятельно атакует, защищается, исцеляется, усиливает себя и прерывает касты. Время, здоровье, ресурс, GCD, кулдауны и эффекты рассчитываются отдельно для каждого бойца.</p>
 <style>
-#battle .duel-grid,#battle .config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-#battle .duel,#battle .build{background:#121720;border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
-#battle .duel:first-child{border-top:3px solid #d5aa67}#battle .duel:last-child{border-top:3px solid #79bce8}
-#battle h3{margin:0 0 8px;font-size:19px}
-#battle .arena{background:radial-gradient(ellipse at 50% 85%,#3b4341,#202733 55%,#161b24);border:1px solid #48525d;border-radius:8px;padding:10px}
-#battle .arena svg{display:block;width:100%;height:auto;max-height:160px}
-#battle .fighters{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#battle .fighter-label,#battle .line{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
-#battle .line{padding:5px 0;border-bottom:1px solid var(--line)}
-#battle .track{height:12px;background:#423038;border-radius:4px;overflow:hidden;margin:5px 0}
-#battle .fill{height:100%;background:#79b98c;transition:width .25s ease}
-#battle .actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-#battle button{border:1px solid #596476;background:#273344;color:var(--ink);border-radius:6px;padding:10px 13px;font:inherit;cursor:pointer}
-#battle button.primary{background:#b18b52;color:#121820;font-weight:700}
-#battle button:hover:not(:disabled){border-color:var(--gold)}#battle button:disabled{opacity:.4;cursor:not-allowed}
-#battle .last{font-weight:650;font-size:19px;color:var(--gold);min-height:44px;margin:8px 0}
-#battle .log{font-size:12px;color:var(--muted);max-height:145px;overflow:auto;background:#0f141b;border-radius:5px;padding:7px;margin-top:12px}
-#battle .log div{padding:4px 0;border-bottom:1px solid #28303b}
+#battle .duels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#battle .duel{background:#121720;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+#battle .duel.old{border-top:3px solid #d5aa67}#battle .duel.new{border-top:3px solid #79bce8}
+#battle h3{margin:0 0 6px;font-size:19px}
+#battle .setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#battle .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
+#battle button{border:1px solid #596476;background:#273344;color:var(--ink);border-radius:7px;padding:9px 13px;font:inherit;cursor:pointer}
+#battle button.primary{background:#c9a56d;color:#181d24;font-weight:700}#battle button:disabled{opacity:.42;cursor:not-allowed}
+#battle button:hover:not(:disabled){border-color:var(--gold)}
+#battle .arena{background:radial-gradient(ellipse at 50% 80%,#343f3d,#222934 55%,#161b24);border:1px solid #48525d;border-radius:8px;padding:10px;margin-top:12px}
+#battle .arena svg{display:block;width:100%;height:auto;max-height:140px}
+#battle .fighters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #battle .mini{font-size:12px;color:var(--muted)}
-#battle .summary{padding:12px;background:#262b34;border-left:3px solid var(--gold);margin:14px 0}
-#battle .build label{margin-top:12px}#battle .build input{margin-bottom:8px}
-#battle details{margin-top:16px}#battle summary{cursor:pointer;color:var(--blue)}
-@media(max-width:750px){#battle .duel-grid,#battle .config-grid{grid-template-columns:1fr}}
+#battle .fighter-label{font-size:12px;display:flex;justify-content:space-between;gap:4px;font-variant-numeric:tabular-nums}
+#battle .track{height:9px;background:#30343e;border-radius:4px;overflow:hidden;margin:4px 0 6px}
+#battle .fill{height:100%;transition:width .15s linear}
+#battle .effect{font-size:11px;display:inline-block;background:#3a424e;border-radius:4px;margin:2px 3px 2px 0;padding:2px 5px}
+#battle .cast{min-height:31px;font-size:12px;color:var(--gold)}
+#battle .last{font-size:16px;font-weight:650;color:var(--gold);min-height:26px;text-align:center;margin:8px 0}
+#battle .skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+#battle .skill{position:relative;min-height:73px;padding:7px 5px;overflow:hidden;text-align:left;background:#293344;font-size:12px}
+#battle .skill b{display:block;font-size:13px;overflow-wrap:anywhere}#battle .skill small{display:block;font-size:11px;color:#c0c7d4}
+#battle .skill[data-kind=guard],#battle .skill[data-kind=heal]{border-color:#648d7a}
+#battle .skill[data-kind=buff],#battle .skill[data-kind=control]{border-color:#a48ac3}
+#battle .skill .cdbar{position:absolute;height:3px;background:#d7b16d;left:0;bottom:0}
+#battle .log{font-size:12px;color:var(--muted);height:132px;overflow:auto;background:#0e141b;border-radius:5px;padding:8px;margin-top:8px}
+#battle .log div{padding:3px 0;border-bottom:1px solid #28303b}
+#battle .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+#battle .stats>div{font-size:11px;padding:8px;background:#1f2631;border-radius:6px;overflow-wrap:anywhere}
+#battle .stats b{color:#e5b970}
+#battle .summary{border-left:3px solid var(--gold);background:#262b34;padding:12px;margin:14px 0}
+#battle details{margin-top:14px}#battle summary{cursor:pointer;color:var(--blue)}
+#battle table{width:100%;border-collapse:collapse;font-size:12px}#battle td,#battle th{padding:7px;border-bottom:1px solid var(--line);text-align:left}
+#battle .scroll{overflow:auto}
+@media(max-width:820px){#battle .duels{grid-template-columns:1fr}}
+@media(max-width:420px){#battle .skills{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<p class="note"><b>Экспериментальная модель.</b> Старые формулы не найдены: нормированные очки и вероятности условны. Современные бонусы калиброваны по снимкам Мистика, но их совместное применение и изменение шкалы Решимости — допущения. Здоровье, темп и стартовый обычный удар при нейтральной защите одинаковы. Мана, GCD, классовые умения и контроль пока исключены: мы сравниваем именно архитектуру статов.</p>
+<p class="note"><b>Экспериментальная модель, не клиент Аллодов.</b> Пресеты, способности и AI — модельные. Современный сбалансированный комплект использует наблюдавшиеся статы Мистика; старые значения и серверные функции неизвестны. В обеих эпохах одинаковый набор способностей и одинаковая логика ботов. Никаких скрытых бонусов одной эпохе. Мана включена для всех участников; можно отдельно отключить её расход в современной модели.</p>
 <div class="controls">
-<label>Противник<select id="bprofile"><option value="neutral">Обычная защита</option><option value="dodge">Высокое Проворство (старое)</option><option value="armor">Высокая броня (обе модели)</option><option value="instinct">Высокий Инстинкт (обе модели)</option><option value="caution">Высокая Осторожность (новое)</option></select></label>
-<label>Здоровье участников<select id="bhp"><option value="100000">100 000</option><option value="200000">200 000</option><option value="300000">300 000</option></select></label>
-<label>Результат атаки<select id="brng"><option value="sample">Случайные исходы</option><option value="mean">Ожидаемый средний урон</option></select></label>
+<label>Темп боя<select id="simtempo"><option value="same">Одинаковый GCD: 1,5 с</option><option value="contrast" selected>Эксперимент: 1,5 с / 1,0 с</option><option value="slow">Одинаковый GCD: 2,0 с</option></select></label>
+<label>Ресурсы<select id="simresource"><option value="both" selected>Мана у всех участников</option><option value="oldonly">Мана только в исторической модели</option><option value="none">Без затрат ресурса (контроль)</option></select></label>
+<label>Скорость симуляции<select id="simspeed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<label>Модель случайности<select id="simrng"><option value="random">Вероятностные исходы</option><option value="mean">Математическое ожидание</option></select></label>
 </div>
-<div class="actions"><button type="button" class="primary" id="batk">Атаковать</button><button type="button" id="bguard">Защита</button><button type="button" id="bheal">Исцеление</button><button type="button" id="bauto">10 атак</button><button type="button" id="breset">Начать заново</button></div>
-<p class="mini">Один ход: действие игрока, затем ответ живого противника (6 000 урона). Защита уменьшает ответ на 70%, исцеление восстанавливает до 12 000 HP. Это одинаковые для обеих моделей условные действия, а не реальные умения.</p>
-<div class="duel-grid"><div class="duel" id="bold"></div><div class="duel" id="bnew"></div></div>
-<div class="summary" id="bsummary" aria-live="polite"></div>
-<h3 style="margin-top:24px">Здоровье цели по ходам</h3><svg id="bchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="Динамика здоровья двух целей"></svg>
-<div class="legend"><span><i class="swatch" style="background:#d5aa67"></i>Историческая</span><span><i class="swatch" style="background:#79bce8"></i>Современная</span></div>
-<h3 style="margin-top:24px">Адаптация билда</h3>
-<p>Настройки начинают новый бой с той же последовательностью случайных чисел. Сравните результаты до и после перераспределения.</p>
-<div class="config-grid">
-<div class="build"><h3>До 5.0 · модель статбилда</h3><p class="mini">150 условных единиц между Ловкостью, Точностью и Удачей. Не реальные очки 4.0. Сила и оружие зафиксированы.</p>
-<label>Ловкость <output id="blovout"></output><input type="range" id="blov" min="0" max="100" step="5" value="50"></label>
-<label>Точность <output id="baccout"></output><input type="range" id="bacc" min="0" max="100" step="5" value="50"></label>
-<div class="line"><span>Удача (остаток)</span><b id="bluckout"></b></div><p class="mini">Рост одного стата уменьшает доступный бюджет для других. Подбор максимизирует ожидаемый урон по выбранной цели.</p><button type="button" id="badapt">Подобрать статы под цель</button></div>
-<div class="build"><h3>Сегодня · исходный Мистик</h3><p class="mini">Мастерство 871,5; Решимость 937,7; Беспощадность 473,5; Удача 220,4 по подсказке. 300 дополнительных экспериментальных очков.</p>
-<label>Доп. Мастерство <output id="bmastout"></output><input type="range" id="bmast" min="0" max="300" step="10" value="0"></label>
-<label>Доп. Решимость <output id="bdetout"></output><input type="range" id="bdet" min="0" max="300" step="10" value="0"></label>
-<label>Доп. Беспощадность <output id="bbrutout"></output><input type="range" id="bbrut" min="0" max="300" step="10" value="0"></label><div class="line"><span>Свободные очки</span><b id="bpoolout"></b></div><p class="mini">Изменение бонусов оценивается линейно по одному наблюдению.</p></div>
-</div><div class="actions"><button type="button" id="brestore">Сбросить билды</button></div>
-<details><summary>Сценарий демонстрации для ролика</summary><p>Сначала выберите обычную защиту и выполните несколько атак. Затем выберите высокое Проворство и повторите. Посмотрите, как изменяется ожидаемый урон слева и почему справа такой проверки нет. Нажмите «Подобрать статы под цель». Изучите, от каких характеристик пришлось отказаться. Затем выберите высокую Осторожность, чтобы продемонстрировать современное взаимодействие защиты с Беспощадностью. В режиме среднего урона можно исключить влияние удачного или неудачного броска.</p></details>
-<details><summary>Формулы и ограничения</summary><p>Старая условная модель: шанс уклонения = clamp(0,10 + (Проворство − Ловкость)/100; 0; 0,7); снижение бронёй = clamp(0,20 + (Броня − Точность)/200; 0; 0,8). Среди попавших ударов P(крит) = clamp(0,20 + (Удача − Инстинкт)/100; 0; 0,8); P(скользящий) = clamp(0,20 − (Удача − Инстинкт)/100; 0; 1−P(крит)). Крит ×2, скользящий ×0,5. Функции условные; структура взаимодействий взята из материалов 2012–2013 гг.</p>
-<p>Новая модель: обычный удар = 12 500 / 1,436 × (1+Мастерство) × (1+Решимость × шкала) × (1+Беспощадность × потерянный HP) × (1−броня) × (1−Осторожность при HP&lt;40%). Исходное Мастерство 43,6%, Решимость 70,3% при полной шкале, Беспощадность 50,8% при полностью потерянном HP. Критический шанс 17,6%, крит ×1,5 × (1−Инстинкт). Последнее — непроверенная трактовка Инстинкта. Делитель 1,436 нормирует обычный удар. Броня — условный процент, не серверный делитель. Шкала Решимости в модели: +15 п.п. за атаку, +5,25 за исцеление, −10 за защиту. Серверная динамика неизвестна.</p>
-<p>Нейтральная цель: старые Проворство, Броня, Инстинкт по 50; новые броня 20%, Инстинкт 21%, Осторожность 28,92%. Высокие профили: Проворство 85; Броня 90 / 40%; Инстинкт 85 / 30%; Осторожность 45%. Равенство исходного обычного удара не гарантирует равного ожидаемого урона. Результаты не являются реальными TTK или балансом Аллодов. Источники и подробные характеристики — в справочных разделах.</p></details>
+<div class="toolbar"><button type="button" class="primary" id="simplay">Начать бой</button><button type="button" id="simstep">Шаг 0,25 с</button><button type="button" id="simreset">Сброс</button><button type="button" id="simauto">Переключить автобой</button><b id="simclock">0,00 с</b></div>
+<p class="mini">В ручном режиме можно поставить одно умение в очередь. Оно начнётся, когда доступны GCD, собственный КД и мана. Второе нажатие заменяет очередь. Параметры экипировки и правила меняются только с перезапуском. Время боя ограничено 180 секундами.</p>
+<div class="duels" id="simduels"></div>
+<div class="summary" id="simsummary" aria-live="polite"></div>
+<h3 style="margin-top:22px">Здоровье участников во времени</h3>
+<svg id="simchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График здоровья четырёх бойцов"></svg>
+<div class="legend"><span><i class="swatch" style="background:#d5aa67"></i>Старый персонаж</span><span><i class="swatch" style="background:#d58b7a"></i>Старая цель</span><span><i class="swatch" style="background:#79bce8"></i>Новый персонаж</span><span><i class="swatch" style="background:#b49ae8"></i>Новая цель</span></div>
+<details><summary>Набор способностей и модельные параметры</summary><div class="scroll"><table><thead><tr><th>Умение</th><th>Каст, с</th><th>КД, с</th><th>Мана</th></tr></thead><tbody id="simskillsref"></tbody></table></div><p>Быстрая атака: 5 500 базового урона; мощный каст: 12 500; барьер: −60% входящего урона на 5 с; усиление: +30% урона на 8 с; исцеление: 16 000 базового лечения; оглушение: 3 с до модификаторов; восстановление: +3 000 маны. Все умения запускают GCD и собственный КД в момент начала. Прерывание отменяет незавершённое действие и не возвращает ресурс. Одновременные события разрешаются с чередующимся приоритетом сторон.</p></details>
+<details><summary>Формулы, пресеты и границы достоверности</summary>
+<p>Историческая модель (условная реконструкция класса с маной): Разум масштабирует базу, Интуиция против сопротивляемости влияет на отражение, Дух против Проворства — на снижение урона. P(отражение)=clamp(0,10+(сопротивляемость−Интуиция)/100,0,0,7); снижение=clamp(0,20+(Проворство−Дух)/200,0,0,8). Среди попаданий P(крит)=clamp(0,20+(Удача−Инстинкт)/100,0,0,8), P(скользящий)=clamp(0,20−(Удача−Инстинкт)/100,0,1−P(крит)). Крит ×2, скользящий ×0,5. Исцеление использует Разум и условную вероятность критического/скользящего исхода от Удачи без Инстинкта цели. Старые раны рассчитываются по условному отношению Ярости к сопротивлению ранам; до 30% лечения уходит на их устранение. Контроль проверяет Упорство против Воли. Эти численные функции не являются серверными.</p>
+<p>Современная модель: базовая атака × нормированное Могущество × (1+Мастерство) × (1+Решимость × шкала) × (1+Беспощадность × потерянный HP) / 1,436 × (1−снижение сопротивляемостью) × (1−Осторожность при HP&lt;40%). Прибавки по исходному снимку: 43,6%, 70,3% при полной шкале, 50,8% при полностью потерянном HP. Крит ×1,5 × (1−Инстинкт), с минимумом ×1; трактовка Инстинкта, перемножение и нормирование защиты — допущения. Рост шкалы +15 п.п. за успешную атаку, +5,25 при эффективном лечении; спад 2 п.п./с после 3 с без эффективного действия — условный. Живучесть, Кровожадность, раны и Осторожность моделируются отдельно: урон добавляет раны, лечение при наличии ран расходуется до 40% на заживление. Контроль сокращается Волей. В режиме ожидания усредняется урон/лечение, а длительность контроля взвешивается вероятностью; это не точный средний итог боя.</p>
+<p>Оба сбалансированных пресета имеют 100 000 HP, 10 000 маны и равный исходный обычный удар после нейтральной защиты (современный базовый урон нормирован на 1,436). Остальные комплекты меняют наступательные/защитные свойства и ресурс в обеих эпохах. Четыре комплекта — условные архетипы, не реальные предметы и не утверждение о равном бюджете статов. GCD 1,5/1,0 — экспериментальное сравнение, не подтверждённые патчевые значения. AI не знает будущих случайных исходов и использует одинаковые приоритеты. Исходы воспроизводимы по фиксированному seed, но различный порядок событий меняет последовательность бросков. Нет моделирования движения, дистанции, иммунитетов контроля и всех классовых ресурсов.</p>
+<p>Источники исторической архитектуры: <a href="https://guides.moy.su/news/gajd_po_bardu_v_allody_onlajn/2012-09-11-220">гайд Барда (2012)</a>, <a href="https://guides.moy.su/news/gajd_po_nekromantu_v_allody_onlajn/2012-09-04-208">гайд Некроманта (2012)</a>. Современные значения — снимки характеристик Мистика. Нужны реальные логи, формулы, наборы умений и исторические пресеты для перехода к калиброванному симулятору.</p></details>
 </section>
 <details id="reference" style="margin:22px 0"><summary style="cursor:pointer;color:var(--blue);font-size:20px;margin-bottom:16px">Справочные данные и отдельные модели</summary>
 <section id="balance"><div class="eyebrow">01 / Balance design</div><h2>Одинаковый результат, разные классы</h2><p class="muted">Три профиля нанесения урона. На полном интервале 60 секунд суммарный урон одинаков, но на коротких интервалах различается.</p>
@@ -78,122 +83,8 @@
 <section id="mana"><div class="eyebrow">02 / Resource economy</div><h2>Цена непрерывной атаки</h2><p class="muted">Меняйте запас маны, стоимость действия и регенерацию. Модель показывает момент истощения при неизменной интенсивности.</p>
 <div class="controls"><label>Запас маны <output id="mout"></output><input id="mp" type="range" min="1000" max="20000" step="500" value="10000"></label><label>Стоимость умения <output id="cout"></output><input id="mc" type="range" min="50" max="500" step="25" value="250"></label><label>Регенерация в секунду <output id="rout"></output><input id="mr" type="range" min="0" max="300" step="10" value="100"></label><label>Умений в минуту <output id="aout"></output><input id="ma" type="range" min="10" max="90" step="5" value="60"></label></div>
 <svg id="mchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="График остатка маны"></svg><div class="metrics" id="mmetrics"></div><p class="note">Непрерывное приближение: M(t) = max(0, min(Mmax, Mmax − (C × APM / 60 − R) × t)). После истощения прежняя интенсивность невозможна. Реальные дискретные затраты, восстановление и смена ротации не моделируются.</p></section>
-<section id="pacing"><div class="eyebrow">03 / Combat pacing</div><h2>Что меняет глобальный кулдаун?</h2><p class="muted">Сравнение теоретических интервалов между действиями. Каждая ячейка — одно окно глобального кулдауна.</p>
-<div class="controls"><label>GCD, сек. <output id="gout"></output><input id="gc" type="range" min="0.75" max="3" step="0.25" value="1.5"></label><label>Длительность отрезка, сек. <output id="tout"></output><input id="gt" type="range" min="5" max="30" step="5" value="15"></label></div>
-<svg id="gchart" class="chart" viewBox="0 0 800 200" role="img" aria-label="Шкала глобального кулдауна"></svg><div class="metrics" id="gmetrics"></div><p class="note">Теоретическая пропускная способность: 60 / GCD. Касты, задержки сети, перемещения, собственные КД и действия вне GCD исключены. Это не измерение фактического APM.</p></section>
-<section id="stats">
-<div class="eyebrow">04 / Stat system · часть I</div>
-<h2>Характеристики персонажа</h2>
-<p>Современные Аллоды Онлайн · Мистик · снимки из клиента, предоставленные для исследования. Исходные очки и эффекты сохранены отдельно от экспериментальных расчётов.</p>
-<style>
-#stats .sheet{background:#242b24;border:1px solid #67684d;border-radius:10px;padding:14px}
-#stats .st-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
-#stats .st-caption{font-size:12px;letter-spacing:.07em;color:#d4c299;text-align:center;border-bottom:1px solid #67684d;padding:7px;margin:12px 0 8px}
-#stats .st-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-#stats .st-card{background:#30362d;border:1px solid #62654c;color:#e8e4d7;border-radius:5px;text-align:left;padding:9px;min-width:0;cursor:pointer;font:inherit;width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px}
-#stats .st-card:hover,#stats .st-card[aria-pressed=true]{border-color:#e5b970;background:#414434}
-#stats .st-card span{font-size:13px;overflow-wrap:anywhere}#stats .st-card b{color:#9edce4;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#stats .st-card em{font-size:11px;color:#e5b970;font-style:normal;display:block}
-#stats .st-primary{min-height:75px;flex-direction:column;justify-content:center;text-align:center}
-#stats .st-primary b{font-size:27px}
-#stats .st-detail{background:#151e26;border:1px solid #4d6269;border-radius:10px;padding:18px;min-width:0}
-#stats .st-detail h3{margin:0 0 8px;font-size:24px;color:#e7e2d4}
-#stats .st-effect{color:#e5c779;font-size:16px;line-height:1.55}
-#stats .st-source{display:flex;justify-content:space-between;gap:8px;font-size:14px;border-bottom:1px solid #35424a;padding:5px 0}
-#stats .st-source b{font-variant-numeric:tabular-nums}
-#stats .st-pool{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:12px;margin:14px 0}
-#stats .st-pool strong{font-size:24px;color:var(--gold);font-variant-numeric:tabular-nums}
-#stats .st-btn{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer;font:inherit}
-#stats .st-btn:disabled{opacity:.4;cursor:not-allowed}
-#stats .st-btn:hover:not(:disabled){border-color:var(--gold)}
-#stats .st-step{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
-#stats .st-step input,#stats input[type=number]{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%;font:inherit}
-#stats .st-step input{width:85px}
-#stats .st-experiments{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:12px}
-#stats .st-exp{border:1px solid var(--line);border-radius:9px;padding:14px;min-width:0}
-#stats .st-exp h4{margin:0 0 8px;font-size:15px}
-#stats .st-big{font-size:25px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--gold)}
-#stats .st-track{height:12px;background:var(--bg);border-radius:4px;overflow:hidden;margin:6px 0 10px}
-#stats .st-fill{height:100%;background:var(--blue)}
-#stats .st-table{overflow:auto}#stats table{border-collapse:collapse;width:100%;font-size:13px}#stats td,#stats th{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-#stats details{margin-top:20px}#stats summary{cursor:pointer;color:var(--blue)}
-#stats .st-mini{font-size:12px;color:var(--muted)}
-#stats .st-tag{font-size:11px;color:#d9bd87;text-transform:uppercase;letter-spacing:.04em}
-@media(max-width:750px){#stats .st-layout{grid-template-columns:minmax(0,1fr)}}
-</style>
-<div class="st-pool"><div><small>Свободные очки · экспериментальный бюджет</small><br><strong id="stremaining">300</strong> / 300</div><div><button class="st-btn" id="streset" type="button">Сбросить распределение</button></div></div>
-<p class="st-mini">Выберите характеристику в панели, чтобы увидеть её источники и эффект. 300 очков — условный дополнительный резерв поверх снимка, а не реконструкция уже распределённых очков. Доступность статов для свободного распределения в клиенте пока не проверена.</p>
-<div class="st-layout">
-<div class="sheet" id="stsheet" aria-label="Характеристики персонажа"></div>
-<div class="st-detail" id="stdetail" aria-live="polite"></div>
-</div>
-<h3 style="margin-top:26px">Влияние на боевые действия</h3>
-<p class="muted">Урон и исцеление ниже — нормированные примеры. Меняйте состояние боя; каждый эффект рассчитывается отдельно. Серверный порядок суммирования или перемножения не предполагается.</p>
-<div class="controls">
-<label>Здоровье цели <output id="sthpout">60%</output><input id="sthp" type="range" min="1" max="100" step="1" value="60"></label>
-<label>Шкала Решимости <output id="stresolveout">50%</output><input id="stresolve" type="range" min="0" max="100" step="1" value="50"></label>
-<label>Здоровье защищающегося <output id="stselfhpout">60%</output><input id="stselfhp" type="range" min="1" max="100" value="60"></label>
-<label>Условная величина действия<input id="stbase" type="number" min="0" max="1000000000" step="1000" value="10000"></label>
-</div>
-<div class="st-experiments" id="stexperiments"></div>
-<h3 style="margin-top:22px">Зависимость бонуса от состояния боя</h3>
-<div class="legend"><span><i class="swatch" style="background:var(--blue)"></i>Мастерство (постоянно)</span><span><i class="swatch" style="background:var(--gold)"></i>Решимость (заполнение шкалы)</span><span><i class="swatch" style="background:var(--red)"></i>Беспощадность (потерянный HP)</span></div>
-<svg id="stchart" class="chart" viewBox="0 0 800 320" role="img" aria-label="Изолированные бонусы трех характеристик"></svg>
-<p class="st-mini">Горизонтальная ось: процент заполнения Решимости либо потерянного здоровья цели; вертикальная — бонус к урону и исцелению. Значения при исходных очках соответствуют подсказкам; при изменении очков используются локальные линейные оценки.</p>
-<div id="oldstats" style="scroll-margin-top:16px;margin-top:30px;border-top:1px solid var(--line);padding-top:24px">
-<div class="eyebrow">04B / Historical stat system</div><h2>Характеристики до 5.0</h2>
-<p>Историческая реконструкция по гайдам сентября 2012 года (3.x) и ответам Allods Team октября 2013 года (4.x). Не все частные правила подтверждены для каждого патча 4.0.</p>
-<style>
-#oldstats .old-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:16px 0}
-#oldstats .old-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:14px 0}
-#oldstats .old-btn{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:11px;cursor:pointer;font:inherit;text-align:center}
-#oldstats .old-btn[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#33332e}
-#oldstats .old-flow{display:grid;gap:8px}
-#oldstats .old-stage{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-#oldstats .old-pair{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:8px;text-align:center}
-#oldstats .old-attack{padding:10px;border:1px solid #8e7750;border-radius:6px;color:#e5b970;background:#e5b97012}
-#oldstats .old-defense{padding:10px;border:1px solid #557c8b;border-radius:6px;color:#9edce4;background:#79bce812}
-#oldstats .old-why{font-size:13px;color:var(--muted);margin:8px 0 0}
-#oldstats .old-formula{padding:14px;margin:12px 0;border-radius:8px;background:var(--bg);line-height:1.9;overflow-wrap:anywhere}
-#oldstats tr.old-inactive{opacity:.55}
-#oldstats .old-active-label{color:var(--gold);font-size:12px}
-#oldstats .old-resist{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-#oldstats .old-resist div{padding:12px;border:1px solid var(--line);border-radius:6px}
-</style>
-<div class="old-controls"><label>Ресурс класса<select id="oldresource"><option value="energy">Энергия — пример: Бард</option><option value="mana">Мана — пример: Некромант</option></select></label><label>Тип действия<select id="oldaction"><option value="physical">Физическая атака</option><option value="magic">Магическая атака</option><option value="heal">Исцеление</option><option value="control">Контроль</option></select></label></div>
-<p class="note" id="oldcontext"></p>
-<div id="oldflow" class="old-flow" aria-live="polite"></div>
-<div id="oldformula" class="old-formula"></div>
-<h3 style="margin-top:24px">14 характеристик исторической системы</h3>
-<p class="st-mini">При смене класса подсвечиваются применимые характеристики. Очки не вымышлены: исходные численные значения персонажа 4.0 пока не получены.</p>
-<div class="st-table"><table><thead><tr><th>Характеристика</th><th>Функция</th><th>Связанные параметры</th><th>Применимость</th></tr></thead><tbody id="oldtable"></tbody></table></div>
-<h3 style="margin-top:24px">Сопротивляемости и экипировка</h3>
-<div class="old-resist"><div><b>Броня</b><br><small>Физический урон</small></div><div><b>Стихии</b><br><small>Огонь, холод, электричество</small></div><div><b>Природа</b><br><small>Яд, болезнь, кислота</small></div><div><b>Божественное</b><br><small>Свет, тень, астрал</small></div></div>
-<p class="st-mini">Для Барда в гайде отдельно выделены урон одноручного оружия, сила магии жезла и аксессуар с выбранным типом сопротивляемости. Состав групп защиты сохранился в современной системе; это не доказывает неизменность формул.</p>
-<h3 style="margin-top:24px">Что изменилось?</h3>
-<div class="st-table"><table><thead><tr><th>До 5.0</th><th>Современная система (снимки клиента)</th></tr></thead><tbody>
-<tr><td>Сила / Разум: набор статов зависит от класса</td><td>Могущество: общий множитель урона и лечения; Мастерство: дополнительный бонус</td></tr>
-<tr><td>Точность / Дух, Ловкость / Интуиция: преодоление защиты и полнота попадания</td><td>Прямых аналогов этих четырёх характеристик нет; сопротивляемости сохраняются</td></tr>
-<tr><td>Удача и Инстинкт: вероятность исхода; крит ×2, неудачный исход ×0,5</td><td>Удача: шанс крита ×1,5; Инстинкт: снижение получаемого критического урона</td></tr>
-<tr><td>Мудрость: запас и восстановление маны</td><td>Прямого аналога нет</td></tr>
-<tr><td>Ярость: сложность лечения ран</td><td>Ярость: часть урона формирует раны, часть лечения расходуется на них</td></tr>
-<tr><td>Упорство и Воля: вероятность и длительность контроля</td><td>Подсказки описывают изменение длительности контроля</td></tr>
-<tr><td>Нет универсальных статов с такими же условиями</td><td>Решимость, Беспощадность, Осторожность, Незыблемость</td></tr>
-</tbody></table></div>
-<h3 style="margin-top:24px">Почему разработчики изменили систему?</h3>
-<p>В ответах команды осенью 2013 года цель реформы объяснялась снижением риска неудачного статбилда и увеличением возможностей оптимизации. Разработчик отмечал, что для фиксированных параметров цели в старой системе существует оптимальное распределение, а поиск усложняется отсутствием опубликованных формул. Это аргумент в пользу реформы, который необходимо учитывать наряду с критикой её последствий.</p>
-<p class="note">Источники: <a href="https://guides.moy.su/news/gajd_po_bardu_v_allody_onlajn/2012-09-11-220">Бард, 11.09.2012</a> · <a href="https://guides.moy.su/news/gajd_po_nekromantu_v_allody_onlajn/2012-09-04-208">Некромант, 04.09.2012</a> · <a href="https://alloder.pro/forums/topic/1429-%D0%B4%D0%B0%D0%B9%D0%B4%D0%B6%D0%B5%D1%81%D1%82-%D0%BE%D1%82%D0%B2%D0%B5%D1%82%D0%BE%D0%B2-%D0%BE%D1%82-allods-team-290913-141013/">Ответы Allods Team, октябрь 2013</a>. Гайды игроков — исторические свидетельства, дайджест — архивная перепечатка ответов разработчиков. Численные функции F неизвестны; точные вероятности, коэффициенты и порядок операций не симулируются.</p>
-</div>
-<details><summary>Методика, допущения и исходные данные</summary>
-<p>Источник современных значений — три снимка окна характеристик и подсказок из игрового клиента, предоставленные участником исследования. Это один профиль Мистика, не универсальная конфигурация всех классов.</p>
-<p>Калиброванные коэффициенты берутся из отношения показанного эффекта к показанным очкам; при изменении очков предполагается локальная линейность. Точность округления подсказок ограничивает эту оценку. При нулевом значении или отсутствии данных о функции пересчёта новый эффект не прогнозируется. Для Ярости сохраняется только исходная точка (200 очков). Могущество, Выносливость, сопротивляемости и оружие отображаются как исходные данные, а не вычисляются из экспериментального бюджета.</p>
-<p>Удача: общий список показывает 0, подсказка содержит 180,4 от экипировки и 40 от эффектов (в сумме 220,4), с бонусом 17,6%. Для модели использована подсказка. Это расхождение не устранено. Звёзды «золото» и «серебро» перенесены из интерфейса как обозначения, без предположений об их влиянии на стоимость очков.</p>
-<p>Сопротивляемости 341,40 показаны клиентом как делители соответствующего урона. Полный алгоритм взаимодействия с Могуществом, оружием и коэффициентами умений не установлен. Максимальное здоровье также не реконструировано: подсказка Выносливости сообщает прибавку 411 тыс., а не окончательное HP.</p>
-<p>Для справки: <a href="https://allods.ru/about.php?show=stats">официальное описание характеристик</a>. Актуальные численные значения выше получены со снимков, а не из справочника.</p>
 </details>
-</section>
-</details>
-</main><footer>Версия 0.5 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
+</main><footer>Версия 0.6 · Экспериментальные модели. <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a>.</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -215,183 +106,5 @@ function damage(i,k){return k===0?(i%10<2?50000:0):k===1?2000+16000*i/59:10000}
 function balance(){const t=val('bt'),mode=$('bm').value; $('bout').textContent=t+' с';let maxY=mode==='sum'?600000:50000,s=axes(60,maxY,y=>fmt(y/1000)+'к',10),m='';
  ['Бурст','Нарастающий','Стабильный'].forEach((name,k)=>{let sum=0,pts=mode==='sum'?[[0,0]]:[[0,damage(0,k)]];for(let i=0;i<t;i++){sum+=damage(i,k);pts.push([i+1,mode==='sum'?sum:damage(Math.min(i+1,t-1),k)]);}s+=graph(pts,60,maxY,colors[k],mode==='dps');m+=metric(name,fmt(sum));});$('bc').innerHTML=s;$('bmetrics').innerHTML=m;}
 function mana(){const mp=val('mp'),c=val('mc'),r=val('mr'),a=val('ma'),drain=c*a/60-r,oom=drain>0?mp/drain:Infinity;[['mout',mp],['cout',c],['rout',r],['aout',a]].forEach(([id,n])=>$(id).textContent=fmt(n));let s=axes(120,mp,y=>fmt(y),30);s+=graph(Array.from({length:121},(_,i)=>[i,Math.max(0,Math.min(mp,mp-drain*i))]),120,mp,colors[2]);if(oom<=120)s+='<path d="M'+sx(oom,120)+' '+T+'V'+B+'" stroke="'+colors[0]+'" stroke-dasharray="5 5"/>'; $('mchart').innerHTML=s;$('mmetrics').innerHTML=metric('Чистый расход / с',fmt(drain,1))+metric('Время до истощения',Number.isFinite(oom)?fmt(oom,1)+' с':'Не истощается')+metric('Устойчивый APM',fmt(r*60/c,1));}
-function pacing(){const g=val('gc'),t=val('gt');$('gout').textContent=fmt(g,2);$('tout').textContent=t;let s='';[g,1].forEach((v,i)=>{const y=35+i*80;s+='<text x="20" y="'+(y-10)+'">GCD '+fmt(v,2)+' с</text>';for(let j=0;j<Math.ceil(t/v);j++){let x=20+j*v/t*760,w=Math.min(v,t-j*v)/t*760;s+='<rect x="'+x+'" y="'+y+'" width="'+Math.max(1,w-2)+'" height="28" rx="3" fill="'+(i?colors[0]:colors[2])+'"/>';}});$('gchart').innerHTML=s;$('gmetrics').innerHTML=metric('Теоретический APM',fmt(60/g,1))+metric('Начатых действий за отрезок',fmt(Math.ceil(t/g)))+metric('Относительно GCD 1 с',fmt((1/g-1)*100,1)+'%');}
-['bt','bm'].forEach(id=>$(id).addEventListener('input',balance));['mp','mc','mr','ma'].forEach(id=>$(id).addEventListener('input',mana));['gc','gt'].forEach(id=>$(id).addEventListener('input',pacing));balance();mana();pacing();
-
-
-(function(){
-const src=(base=0,ruby=0,gear=0,eff=0,cape=0,edict=0)=>[['Базовое значение',base],['Вехи развития',ruby],['Экипировка',gear],['Эффекты',eff],['Накидка',cape],['Эдикт',edict]];
-const data={
-power:{name:'Могущество',v:76346,s:src(300,7493.92,62994.5,2867.57,2689.96),desc:'Увеличивает наносимый урон и исходящее исцеление в 912 раз.'},
-endurance:{name:'Выносливость',v:110449,s:src(300,39101.8,62994.5,4162.03,3891.06),desc:'Увеличивает здоровье на 411 тыс.'},
-master:{name:'Мастерство',v:871.5,s:src(375,100,348.5,48),a:1,tag:'Серебряная',fx:[43.6],desc:'Увеличивает весь наносимый урон и исходящее исцеление.'},
-stamina:{name:'Стойкость',v:572.8,s:src(0,0,524.8,48),a:1,tag:'Золотая',fx:[28.6],desc:'Увеличивает запас здоровья.'},
-resolve:{name:'Решимость',v:937.7,s:src(0,335,602.7),a:1,tag:'Золотая',fx:[.703],desc:'При нанесении урона или исцелении накапливается шкала Решимости. Усиливает урон и исходящее исцеление за каждый процент заполнения. При исцелении шкала накапливается на 65% медленнее.'},
-will:{name:'Воля',v:0,s:src(),a:1,desc:'Уменьшает длительность получаемых эффектов контроля.'},
-brut:{name:'Беспощадность',v:473.5,s:src(0,125,348.5),a:1,tag:'Серебряная',fx:[.508],desc:'Увеличивает урон и исходящее исцеление за каждый процент здоровья, потерянного целью.'},
-blood:{name:'Кровожадность',v:170,s:src(0,120,0,50),a:1,tag:'Золотая',fx:[2.27,.568],desc:'Исцеляет персонажа на долю нанесённого урона и долю сотворённого исцеления.'},
-luck:{name:'Удача',v:220.4,s:src(0,0,180.4,40),a:1,tag:'Золотая',fx:[17.6],desc:'Увеличивает шанс критического урона и исцеления. Критический результат составляет 150% от базового. Характеристика не работает верхом.',note:'В списке 0, в подсказке 220,4; расчёт опирается на подсказку.'},
-rage:{name:'Ярость',v:200,s:src(0,200),a:1,desc:'При 200 очках 50% наносимого умениями урона остаётся в виде ран. Пока цель изранена, 60% входящего исцеления восстанавливает HP, 40% заживляет раны.'},
-haste:{name:'Стремительность',v:0,s:src(),a:1,desc:'Ускоряет подготовку атакующих способностей, сокращает длительность периодического урона и исцеления с сохранением эффективности, уменьшает глобальное восстановление (GCD).'},
-dom:{name:'Господство',v:430.2,s:src(0,320,90.2,20),a:1,fx:[17.2,34.4],desc:'Мистик: увеличивает астральный урон и длительность существования фантомов. Для других классов эффект иной.'},
-tenacity:{name:'Упорство',v:0,s:src(),a:1,desc:'Увеличивает длительность накладываемых эффектов контроля.'},
-vital:{name:'Живучесть',v:362.4,s:src(0,100,262.4),a:1,tag:'Серебряная',fx:[28.96],desc:'Увеличивает получаемое исцеление и объём поглощения накладываемых на персонажа щитов.'},
-caution:{name:'Осторожность',v:723.3,s:src(0,235,258.3,0,0,230),a:1,tag:'Золотая',fx:[28.92],desc:'При здоровье ниже 40% снижает весь получаемый урон.'},
-stead:{name:'Незыблемость',v:0,s:src(),a:1,desc:'Снижает получаемый урон под действием эффектов контроля.'},
-inst:{name:'Инстинкт',v:524.8,s:src(0,0,524.8),a:1,fx:[21],desc:'Уменьшает получаемый критический урон. Что именно уменьшается — полная величина крита или критическая надбавка — нужно проверить в боевых логах.'},
-speed:{name:'Скорость',v:0,s:src(),a:1,desc:'Увеличивает скорость передвижения.'},
-element:{name:'Стихии',v:341.4,s:src(3.44,0,337.96),desc:'Уменьшает в 341,40 раза урон огнём, холодом и электричеством.'},
-nature:{name:'Природа',v:341.4,s:src(3.44,0,337.96),desc:'Уменьшает в 341,40 раза урон ядом, болезнью и кислотой.'},
-divine:{name:'Божественное',v:341.4,s:src(3.44,0,337.96),desc:'Уменьшает в 341,40 раза урон Светом, Тьмой и астралом.'},
-armor:{name:'Броня',v:341.4,s:src(3.44,0,337.96),desc:'Уменьшает получаемый физический урон в 341,40 раза.'},
-melee:{name:'Урон в рукопашной',v:813.88,s:[['Базовая экипировка',813.88]],desc:'Урон экипированного оружия ближнего боя за одну секунду.'},
-magic:{name:'Сила магии',v:813.88,s:[['Базовая экипировка',813.88]],desc:'Увеличивает урон и лечение магических способностей.'},
-ranged:{name:'Урон на дистанции',v:0,s:[['Экипировка отсутствует',0]],desc:'Урон экипированного оружия дальнего боя за одну секунду.'}
-};
-const groups=[['Основные',['power','endurance'],true],['Характеристики',['master','stamina','resolve','will','brut','blood']],['Специальные атакующие',['luck','rage','haste','dom','tenacity']],['Специальные защитные',['vital','caution','stead','inst','speed']],['Сопротивляемости',['element','nature','divine','armor']],['Свойства оружия',['melee','magic','ranged']]];
-const budget=300,alloc={};let selected='master';
-const used=()=>Object.values(alloc).reduce((a,b)=>a+b,0);
-const pts=id=>data[id].v+(alloc[id]||0);
-const coef=(id,i=0)=>data[id].fx?data[id].fx[i]*pts(id)/data[id].v:null;
-const pct=(x,d=2)=>fmt(x,d)+'%';
-const state=()=>({hp:val('sthp'),r:val('stresolve'),own:val('stselfhp'),base:Math.max(0,Math.min(1e9,val('stbase')||0))});
-function effect(id){const s=data[id],a=alloc[id]||0,c=coef(id);
-switch(id){
-case 'master':return '+'+pct(c)+' урона и исходящего исцеления';
-case 'stamina':return '+'+pct(c)+' максимального здоровья';
-case 'resolve':return '+'+pct(c,4)+' за 1% шкалы; при 100%: +'+pct(c*100,2);
-case 'brut':return '+'+pct(c,4)+' за 1% потерянного HP цели';
-case 'blood':return pct(c,3)+' нанесённого урона и '+pct(coef(id,1),3)+' исходящего исцеления';
-case 'luck':return '+'+pct(c)+' к шансу критического исхода; крит ×1,5';
-case 'dom':return '+'+pct(c)+' астрального урона; +'+pct(coef(id,1))+' длительности фантомов';
-case 'vital':return '+'+pct(c)+' получаемого исцеления и поглощения щитов';
-case 'caution':return '−'+pct(c)+' входящего урона ниже 40% HP';
-case 'inst':return '−'+pct(c)+' получаемого критического урона';
-case 'rage':return a?'Новый эффект неизвестен: нужна калибровка Ярости.':'50% урона в виде ран; 40% лечения уходит на их заживление';
-case 'will':case 'haste':case 'tenacity':case 'stead':case 'speed':return a?'Новый эффект неизвестен: нет ненулевого наблюдения.':'0% — исходное значение';
-default:return s.desc;
-}}
-function panel(){let h='';for(const [title,ids,primary] of groups){h+='<div class="st-caption">'+title+'</div><div class="st-grid">';for(const id of ids){const s=data[id];h+='<button type="button" class="st-card '+(primary?'st-primary':'')+'" data-stat="'+id+'" aria-pressed="'+(selected===id)+'"><span>'+s.name+(s.tag?' <em>★ '+s.tag+'</em>':'')+((alloc[id]||0)?'<em>+'+alloc[id]+' оч.</em>':'')+'</span><b>'+fmt(pts(id),2)+(id==='luck'?'*':'')+'</b></button>';}h+='</div>';}
-$('stsheet').innerHTML=h;$('stremaining').textContent=budget-used();
-}
-function detail(){const id=selected,s=data[id],a=alloc[id]||0;let h='<div class="st-tag">'+(s.tag||'Характеристика')+'</div><h3>'+s.name+'</h3><div class="st-big">'+fmt(pts(id),2)+'</div><p>'+s.desc+'</p><div class="st-effect">'+effect(id)+'</div><p class="st-mini">'+(a?(s.fx?'Линейная оценка по одной точке, не подтверждённая формула.':'Изменённые очки без подтверждённой формулы.'):'Исходная подсказка клиента.')+'</p>';
-if(s.note)h+='<p class="note">'+s.note+'</p>';
-h+='<div class="st-caption">Источники очков</div>';for(const [label,n] of s.s){if(n||label==='Базовое значение'||s.s.length===1)h+='<div class="st-source"><span>'+label+'</span><b>'+fmt(n,2)+'</b></div>';}
-if(s.a){h+='<div class="st-source"><span>Экспериментальные свободные очки</span><b>+'+a+'</b></div><div class="st-step"><button class="st-btn" type="button" data-add="-50" '+(!a?'disabled':'')+'>−50</button><button class="st-btn" type="button" data-add="-10" '+(!a?'disabled':'')+'>−10</button><input id="stalloc" type="number" aria-label="Дополнительные очки" min="0" max="'+(a+budget-used())+'" step="1" value="'+a+'"><button class="st-btn" type="button" data-add="10" '+(used()>=budget?'disabled':'')+'>+10</button><button class="st-btn" type="button" data-add="50" '+(used()>=budget?'disabled':'')+'>+50</button></div><small>Можно вернуть ранее добавленные очки в резерв.</small>';}else h+='<p class="st-mini">Исходный параметр; свободные очки в этой модели не распределяются.</p>';
-$('stdetail').innerHTML=h;
-}
-function setAlloc(id,n){if(!data[id].a)return;alloc[id]=Math.max(0,Math.min(budget-used()+(alloc[id]||0),Math.round(Number(n)||0)));render();}
-function bar(p,color){return '<div class="st-track"><div class="st-fill" style="width:'+Math.max(0,Math.min(100,p))+'%;background:'+color+'"></div></div>'}
-function tile(name,value,description){return '<div class="st-exp"><h4>'+name+'</h4><div class="st-big">'+value+'</div><div class="st-mini">'+description+'</div></div>'}
-function bonusTile(name,b,base){return tile(name,'+'+pct(b),bar(b,'#79bce8')+'Изолированный результат: '+fmt(base*(1+b/100),1));}
-function experiments(){const {hp,r,own,base}=state(),m=coef('master'),d=coef('resolve')*r,b=coef('brut')*(100-hp),ca=coef('caution'),v=coef('vital'),l=coef('luck'),i=coef('inst'),st=coef('stamina'),bl=coef('blood');$('sthpout').textContent=hp+'%';$('stresolveout').textContent=r+'%';$('stselfhpout').textContent=own+'%';
-let h=bonusTile('Мастерство',m,base)+bonusTile('Решимость',d,base)+bonusTile('Беспощадность',b,base);
-h+=tile('Осторожность',own<40?'−'+pct(ca):'Не активна','Входящий урон: '+fmt(base*(own<40?1-ca/100:1),1)+'; порог строго ниже 40% HP.');
-h+=tile('Удача','+'+pct(l),'Обычный результат: '+fmt(base,1)+'; критический: '+fmt(base*1.5,1)+'. Вероятность показана как прибавка из подсказки, без неизвестного базового шанса.');
-h+=tile('Инстинкт','−'+pct(i),'Снижение получаемого критического урона; формула совместного применения с Удачей не установлена.');
-h+=tile('Живучесть','+'+pct(v),'Изолированное входящее исцеление или объём щита: '+fmt(base*(1+v/100),1));
-h+=tile('Стойкость','+'+pct(st),'При условном исходном запасе HP '+fmt(base)+': '+fmt(base*(1+st/100),1)+'. Это не фактическое здоровье персонажа.');
-h+=tile('Кровожадность',fmt(base*bl/100,2),'Самолечение от '+fmt(base)+' нанесённого урона; от такого же исходящего исцеления: '+fmt(base*coef('blood',1)/100,2));
-h+=tile('Ярость',(alloc.rage||0)?'Нет формулы':fmt(base*.5,1),(alloc.rage||0)?'Изменены очки, нужен новый снимок подсказки.':'Ран от '+fmt(base)+' урона; при достаточном количестве ран и недостающем HP из лечения '+fmt(base)+' в здоровье пойдёт '+fmt(base*.6,1)+', на заживление '+fmt(base*.4,1)+'.');
-h+=tile('Господство Мистика','+'+pct(coef('dom')),'Астральный урон: '+fmt(base*(1+coef('dom')/100),1)+'; длительность фантомов +'+pct(coef('dom',1))+'.');
-$('stexperiments').innerHTML=h;
-const ymax=Math.max(100,Math.ceil(Math.max(m,coef('resolve')*100,coef('brut')*100)/25)*25);let g='<path d="M'+L+' '+T+'V'+B+'H'+R+'" stroke="#566174" fill="none"/>';
-for(let j=0;j<=4;j++){const y=ymax*j/4,py=sy(y,ymax);g+='<path d="M'+L+' '+py+'H'+R+'" stroke="#343c4b" stroke-dasharray="4 5"/><text x="'+(L-8)+'" y="'+(py+4)+'" text-anchor="end">'+fmt(y,1)+'%</text>';}
-for(let x=0;x<=100;x+=20)g+='<text x="'+sx(x,100)+'" y="298" text-anchor="middle">'+x+'%</text>';
-g+=graph([[0,m],[100,m]],100,ymax,colors[2])+graph([[0,0],[100,coef('resolve')*100]],100,ymax,'#e5b970')+graph([[0,0],[100,coef('brut')*100]],100,ymax,colors[0]);
-g+='<circle cx="'+sx(r,100)+'" cy="'+sy(d,ymax)+'" r="5" fill="#e5b970"/><circle cx="'+sx(100-hp,100)+'" cy="'+sy(b,ymax)+'" r="5" fill="'+colors[0]+'"/>';$('stchart').innerHTML=g;
-}
-function render(){panel();detail();experiments();}
-$('stsheet').addEventListener('click',e=>{const b=e.target.closest('[data-stat]');if(b){selected=b.dataset.stat;panel();detail();}});
-$('stdetail').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)setAlloc(selected,(alloc[selected]||0)+Number(b.dataset.add));});
-$('stdetail').addEventListener('change',e=>{if(e.target.id==='stalloc')setAlloc(selected,e.target.value);});
-$('streset').addEventListener('click',()=>{Object.keys(alloc).forEach(k=>delete alloc[k]);render();});
-['sthp','stresolve','stselfhp','stbase'].forEach(id=>$(id).addEventListener('input',experiments));
-render();
-})();
-
-
-(function(){
-const rows=[
-['Сила','Множитель эффективности способностей Барда, включая магические и лечение.','—','energy'],
-['Точность','Преодоление защиты; эффективность лечения при ранах.','Броня, Проворство, Ярость','energy'],
-['Ловкость','Прохождение физической и магической атаки; лечение при ранах.','Проворство, сопротивляемости, Ярость','energy'],
-['Разум','Множитель урона и лечения магического класса.','—','mana'],
-['Дух','Преодоление физической и магической защиты; лечение при ранах.','Броня, Проворство, Ярость','mana'],
-['Интуиция','Снижает отражение урона, влияет на лечение при ранах.','Сопротивляемости, Проворство, Ярость','mana'],
-['Мудрость','Запас и восстановление маны.','—','mana'],
-['Удача','Вероятность двойного и неудачного результата.','Инстинкт','both'],
-['Проворство','Уклонение, частичное парирование, снижение магического урона.','Ловкость, Точность / Дух, Интуиция','both'],
-['Выносливость','Максимальный запас здоровья.','—','both'],
-['Инстинкт','Снижает вероятность получения крита.','Удача','both'],
-['Ярость','Усложняет исцеление ран.','Точность и Ловкость / Дух и Интуиция','both'],
-['Воля','Сопротивление контролю и сокращение его длительности.','Упорство','both'],
-['Упорство','Шанс применения и длительность контроля.','Воля','both']];
-function stage(a,b,desc){return '<div class="old-stage"><div class="old-pair"><div class="old-attack">'+a+'</div><span aria-hidden="true">↔</span><div class="old-defense">'+b+'</div></div><p class="old-why">'+desc+'</p></div>'}
-function single(a,desc){return '<div class="old-stage"><b>'+a+'</b><p class="old-why">'+desc+'</p></div>'}
-function renderOld(){const res=$('oldresource').value,action=$('oldaction').value,energy=res==='energy',power=energy?'Сила':'Разум',pen=energy?'Точность':'Дух',hit=energy?'Ловкость':'Интуиция';let h='',formula='';
-$('oldcontext').textContent=energy?'Бард использует Силу, Точность и Ловкость и для магических способностей. Тип ресурса не равен типу урона.':'Для Некроманта базовый набор — Разум, Дух, Интуиция и Мудрость; физические статы в гайде не используются.';
-if(action==='physical'){
-h=single(power,'Базовый потенциал способности; урон оружия учитывается отдельно.')+stage(hit,'Проворство','Прохождение физической атаки.')+stage(pen,'Броня','Преодоление физической защиты.')+stage('Удача','Инстинкт','Вероятность критического или неблагоприятного исхода.');
-formula=energy?'Обобщённая формула среднего физического урона (Allods Team, 2013):<br><b>D̄ = база × урон оружия × F(Сила) × F₁(Ловкость, Проворство цели) × F₂(Точность, Броня цели) × F₃(Удача, Инстинкт цели)</b><br><small>Функции неизвестны. Это структура расчёта среднего урона, не порядок серверных операций.</small>':'Физическая ветвь показана как функциональная аналогия; точная формула и применимость к отдельным атакам классов с маной не установлены.';
-}else if(action==='magic'){
-h=single(power,'Масштабирование способности. Сила магии жезла — отдельный параметр.')+stage(pen,'Проворство','Влияние на проходимость магического урона согласно гайдам.')+stage(hit,'Сопротивляемость стихии','Влияние на отражённый или частично прошедший урон; для Интуиции также упоминается Проворство.')+stage('Удача','Инстинкт','Критический и неудачный исход.');
-formula='Для магических атак разработчик указал аналогичный принцип расчёта, но не раскрыл отдельные функции. Схема по гайдам 2012 года; частные проверки по патчам требуют подтверждения.';
-}else if(action==='heal'){
-h=single(power,'Масштабирование исходящего лечения.')+stage(pen+' + '+hit,'Сложность ран / Ярость','Оба атакующих параметра влияют на эффективность лечения при ранах по гайдам.')+single('Удача','Критическое лечение ×2, неудачное ×0,5 по гайду Некроманта.');
-formula='Точная формула лечения, роль статов получателя и порядок обработки ран не установлены. Не предполагаем, что Инстинкт цели уменьшает шанс критического лечения.';
-}else{
-h=stage('Упорство','Воля','В исторических гайдах эти характеристики воздействуют как на шанс прохождения контроля, так и на его длительность.');
-formula='Вероятность прохождения и длительность — две отдельные величины. Точных функций, порогов и иммунитетов для конкретного умения пока нет.';
-}
-$('oldflow').innerHTML=h;$('oldformula').innerHTML=formula;
-$('oldtable').innerHTML=rows.map(([n,d,p,r])=>{const active=r==='both'||r===res;return '<tr class="'+(active?'':'old-inactive')+'"><td><b>'+n+'</b></td><td>'+d+'</td><td>'+p+'</td><td>'+(active?'<span class="old-active-label">Применима</span>':'Не основной стат')+'</td></tr>';}).join('');
-}
-['oldresource','oldaction'].forEach(id=>$(id).addEventListener('change',renderOld));renderOld();
-})();
-
-
-(function(){
-const E=id=>document.getElementById(id),N=id=>Number(E(id).value),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),F=x=>fmt(x,0),P=x=>fmt(x*100,1)+'%',base=12500;
-const oldIds=['blov','bacc'],newIds=['bmast','bdet','bbrut'];
-const neutral={e:50,a:50,i:50,armor:.2,inst:.21,caution:.2892};
-const profiles={neutral,dodge:{...neutral,e:85},armor:{...neutral,a:90,armor:.4},instinct:{...neutral,i:85,inst:.30},caution:{...neutral,caution:.45}};
-let a,b,turn,seed,hist;
-function rng(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
-function cfg(){return {p:profiles[E('bprofile').value]||neutral,max:N('bhp')||100000,mean:E('brng').value==='mean',lov:N('blov'),acc:N('bacc'),luck:150-N('blov')-N('bacc'),master:.436*(871.5+N('bmast'))/871.5,det:.703*(937.7+N('bdet'))/937.7,brut:.508*(473.5+N('bbrut'))/473.5};}
-function old(c){const p=c.p,dodge=cl(.1+(p.e-c.lov)/100,0,.7),armor=cl(.2+(p.a-c.acc)/200,0,.8),crit=cl(.2+(c.luck-p.i)/100,0,.8),glance=cl(.2-(c.luck-p.i)/100,0,1-crit),ordinary=base*(1-armor);return {dodge,armor,crit,glance,ordinary,mean:ordinary*(1-dodge)*(2*crit+.5*glance+1-crit-glance)};}
-function modern(c,s){const hp=s.target/c.max,det=c.det*s.resolve/100,brut=c.brut*(1-hp),caution=hp<.4?c.p.caution:0,ordinary=base/1.436*(1+c.master)*(1+det)*(1+brut)*(1-c.p.armor)*(1-caution),critMult=1.5*(1-c.p.inst),crit=.176;return {det,brut,caution,ordinary,critMult,crit,mean:ordinary*(1-crit+crit*critMult)};}
-function fresh(max){return {hp:max,target:max,resolve:0,damage:0,actions:0,miss:0,crits:0,glances:0,last:'Готов к бою',log:[],calc:null};}
-function reset(){const c=cfg();a=fresh(c.max);b=fresh(c.max);turn=0;seed=20261201;hist=[[0,c.max,c.max]];render();}
-const active=s=>s.hp>0&&s.target>0;
-function hit(x,isOld,u,v,mean){if(mean)return [x.mean,'Средний урон'];if(isOld&&u<x.dodge)return [0,'Уклонение'];if(v<x.crit)return [x.ordinary*(isOld?2:x.critMult),'Критический удар'];if(isOld&&v<x.crit+x.glance)return [x.ordinary*.5,'Скользящий удар'];return [x.ordinary,'Обычный удар'];}
-function advance(s,type,isOld,c,u,v){if(!active(s))return;const x=isOld?old(c):modern(c,s);s.calc=x;s.actions++;let response=6000;
-if(type==='attack'){const [value,name]=hit(x,isOld,u,v,c.mean),d=Math.min(s.target,Math.round(value));s.target-=d;s.damage+=d;s.last=name+' · '+F(d);if(name==='Уклонение')s.miss++;if(name==='Критический удар')s.crits++;if(name==='Скользящий удар')s.glances++;if(!isOld)s.resolve=cl(s.resolve+15,0,100);}
-else if(type==='guard'){response*=.3;s.last='Защита · −70% ответа';if(!isOld)s.resolve=cl(s.resolve-10,0,100);}
-else {const healed=Math.min(c.max-s.hp,12000);s.hp+=healed;s.last='Исцеление · +'+F(healed);if(!isOld)s.resolve=cl(s.resolve+5.25,0,100);}
-let entry=s.last;if(s.target>0){const d=Math.min(s.hp,response);s.hp-=d;entry+=' | ответ −'+F(d);}if(!active(s))entry+=s.target<=0?' | Победа':' | Поражение';s.log.unshift('Ход '+turn+' · '+entry);}
-function step(type,draw=true){if(!active(a)&&!active(b))return;turn++;const c=cfg(),u=rng(),v=rng();advance(a,type,true,c,u,v);advance(b,type,false,c,u,v);hist.push([turn,a.target,b.target]);if(draw)render();}
-function row(n,v){return '<div class="line"><span>'+n+'</span><b>'+v+'</b></div>'}
-function bar(n,h,max,col){return '<div><div class="fighter-label"><span>'+n+'</span><b>'+F(h)+'</b></div><div class="track"><div class="fill" style="width:'+100*h/max+'%;background:'+col+'"></div></div></div>';}
-function figure(x,c,alive,flip){return '<g transform="translate('+x+' 0) scale('+(flip?-1:1)+' 1)" opacity="'+(alive?1:.25)+'" fill="'+c+'" stroke="'+c+'" stroke-width="3"><ellipse cx="0" cy="111" rx="33" ry="7" fill="#121720" stroke="none"/><circle cx="0" cy="39" r="13"/><path d="M-14 58H14L21 96H-21Z"/><path d="M-10 92L-15 108M10 92L15 108M15 65L41 49" stroke-linecap="round"/><path d="M38 43L61 21L50 55Z" fill="#dbe4ef"/></g>';}
-function card(s,c,isOld){const x=s.calc||(isOld?old(c):modern(c,s)),col=isOld?'#d5aa67':'#79bce8';let h='<h3>'+(isOld?'До 5.0 · историческая модель':'Сегодня · современная модель')+'</h3><div class="arena"><div class="fighters">'+bar('Персонаж',s.hp,c.max,'#79b98c')+bar('Противник',s.target,c.max,'#d77d6e')+'</div><svg viewBox="0 0 320 130" aria-hidden="true">'+figure(70,col,s.hp>0,false)+figure(250,'#cf796c',s.target>0,true)+(s.last.includes('удар')||s.last.includes('урон')||s.last.includes('Уклонение')?'<path d="M130 58H190" stroke="'+col+'" stroke-width="2" stroke-dasharray="'+(s.last.includes('Уклонение')?'3 4':'0')+'"/>':'')+'</svg></div><div class="last">'+s.last+'</div>';
-if(!isOld)h+=bar('Шкала Решимости',s.resolve,100,'#d7b16d');
-h+=row('Нанесено / действий',F(s.damage)+' / '+s.actions)+row('Состояние',s.target<=0?'Победа':s.hp<=0?'Поражение':'В бою')+'<p class="mini">'+(s.calc?'Расчёт перед последним действием':'Расчёт первой атаки')+'</p>';
-if(isOld)h+=row('Ловкость ↔ Проворство',c.lov+' / '+c.p.e)+row('Шанс уклонения',P(x.dodge))+row('Точность ↔ Броня',c.acc+' / '+c.p.a)+row('Снижение бронёй',P(x.armor))+row('Удача ↔ Инстинкт',c.luck+' / '+c.p.i)+row('Крит / скользящий при попадании',P(x.crit)+' / '+P(x.glance))+row('Промахи / скользящие / криты',s.miss+' / '+s.glances+' / '+s.crits);
-else h+=row('Мастерство','+'+P(c.master))+row('Решимость','+'+P(x.det))+row('Беспощадность','+'+P(x.brut))+row('Броня','−'+P(c.p.armor))+row('Осторожность',x.caution?'−'+P(x.caution):'Не активна')+row('Удача / Инстинкт',P(x.crit)+' / '+P(c.p.inst))+row('Критический множитель','×'+fmt(x.critMult,3));
-return h+row('Обычный удар',F(x.ordinary))+row('Средний урон за попытку',F(x.mean))+'<div class="log">'+(s.log.length?s.log.map(t=>'<div>'+t+'</div>').join(''):'Журнал боя пуст.')+'</div>';}
-function chart(c){const xmax=Math.max(10,turn),max=c.max;let s='<path d="M'+L+' '+T+'V'+B+'H'+R+'" stroke="#566174" fill="none"/>';for(let i=0;i<=4;i++){const y=max*i/4,py=sy(y,max);s+='<path d="M'+L+' '+py+'H'+R+'" stroke="#343c4b" stroke-dasharray="4 5"/><text x="'+(L-8)+'" y="'+(py+4)+'" text-anchor="end">'+F(y)+'</text>';}const tick=Math.ceil(xmax/5);for(let t=0;t<=xmax;t+=tick)s+='<text x="'+sx(t,xmax)+'" y="298" text-anchor="middle">'+t+'</text>';s+=graph(hist.map(z=>[z[0],z[1]]),xmax,max,'#d5aa67',true)+graph(hist.map(z=>[z[0],z[2]]),xmax,max,'#79bce8',true);E('bchart').innerHTML=s;}
-function render(){const c=cfg();E('blovout').textContent=c.lov;E('baccout').textContent=c.acc;E('bluckout').textContent=c.luck;for(const id of newIds)E(id+'out').textContent='+'+N(id);E('bpoolout').textContent=300-newIds.reduce((s,id)=>s+N(id),0);E('bold').innerHTML=card(a,c,true);E('bnew').innerHTML=card(b,c,false);chart(c);
-const why={neutral:'При равном стартовом обычном ударе старая модель зависит от нескольких проверок; современная — от заполнения Решимости и потери HP целью.',dodge:'Высокое Проворство ухудшает прохождение старых атак. Повышая Ловкость, приходится жертвовать Точностью или Удачей. В новой модели нет такой проверки.',armor:'Броня есть в обеих моделях. В старой её можно отдельно преодолевать Точностью.',instinct:'Старый Инстинкт меняет вероятность критического исхода, современный — величину критического урона.',caution:'Современная Осторожность противодействует росту Беспощадности ниже 40% HP. Это пример сохранившейся контригры статов.'};
-E('bsummary').innerHTML='<b>Ход '+turn+' · что показывает эксперимент</b><br>'+why[E('bprofile').value]+'<br><small>Ожидаемый урон следующей атаки: '+(active(a)?F(old(c).mean):'—')+' / '+(active(b)?F(modern(c,b).mean):'—')+'. Это модельные значения.</small>';
-for(const id of ['batk','bguard','bheal','bauto'])E(id).disabled=!active(a)&&!active(b);}
-function adjustOld(id){const other=oldIds.find(k=>k!==id),v=N(other);E(id).value=String(cl(N(id),Math.max(0,50-v),Math.min(100,150-v)));reset();}
-function adjustNew(id){const sum=newIds.filter(k=>k!==id).reduce((s,k)=>s+N(k),0);E(id).value=String(cl(N(id),0,300-sum));reset();}
-E('batk').addEventListener('click',()=>step('attack'));E('bguard').addEventListener('click',()=>step('guard'));E('bheal').addEventListener('click',()=>step('heal'));E('bauto').addEventListener('click',()=>{for(let i=0;i<10&&(active(a)||active(b));i++)step('attack',false);render();});E('breset').addEventListener('click',reset);
-['bprofile','bhp','brng'].forEach(id=>E(id).addEventListener('change',reset));oldIds.forEach(id=>E(id).addEventListener('input',()=>adjustOld(id)));newIds.forEach(id=>E(id).addEventListener('input',()=>adjustNew(id)));
-E('badapt').addEventListener('click',()=>{const c=cfg();let best=-1,pair=[50,50];for(let l=0;l<=100;l+=5)for(let p=0;p<=100;p+=5){const k=150-l-p;if(k<0||k>100)continue;const d=old({...c,lov:l,acc:p,luck:k}).mean;if(d>best){best=d;pair=[l,p];}}E('blov').value=String(pair[0]);E('bacc').value=String(pair[1]);reset();});
-E('brestore').addEventListener('click',()=>{E('blov').value='50';E('bacc').value='50';newIds.forEach(id=>E(id).value='0');reset();});
-reset();
-})();
-
-</script></body></html>
+['bt','bm'].forEach(id=>$(id).addEventListener('input',balance));['mp','mc','mr','ma'].forEach(id=>$(id).addEventListener('input',mana));balance();mana();
+</script><script src="combat.js?v=0.6"></script></body></html>
