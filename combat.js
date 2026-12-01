@@ -3,6 +3,7 @@
 'use strict';
 const E=id=>document.getElementById(id),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),fmt=(x,n=0)=>Number(x).toLocaleString('ru-RU',{maximumFractionDigits:n}),pct=x=>fmt(x*100,1)+'%',dt=.25;
 const CLASS_MAX=5;
+const DAMAGE_VARIANCE=.15;
 const skills={
 bolt:{n:'Быстрая атака',kind:'attack',cast:0,cd:0,cost:300,power:5500,generate:1},
 heavy:{n:'Мощный каст',kind:'attack',cast:2,cd:5,cost:650,power:12500,consume:3},
@@ -44,13 +45,12 @@ function can(d,f,k){return (d.v!=='new'||f.classResource>=(skills[k].consume||0)
 function status(d,f,k){if(!alive(f))return 'Выбыл';if(k==='mana'&&!manaOn(d.v))return 'Без затрат';if(f.stun>clock)return 'Контроль';if(f.cast)return 'Каст';if((f.cd[k]||0)>clock)return 'КД '+fmt(f.cd[k]-clock,2)+' с';if(f.gcd>clock)return 'GCD '+fmt(f.gcd-clock,2)+' с';if(manaOn(d.v)&&f.mp<skills[k].cost)return 'Нет маны';if(d.v==='new'&&f.classResource<(skills[k].consume||0))return 'Нет ресурса';return 'Готово';}
 function cancel(d,f){if(!f.cast)return false;log(d,tag(d,f)+': '+skills[f.cast.k].n+' прервано');f.cast=null;return true;}
 function start(d,f,k){if(!can(d,f,k))return false;const a=skills[k];if(manaOn(d.v)){f.mp=Math.max(0,f.mp-a.cost);f.spent+=a.cost;}if(d.v==='new'&&a.consume){f.classResource-=a.consume;f.classSpent+=a.consume;log(d,tag(d,f)+' · ресурс −'+a.consume);}f.gcd=clock+gcd(d.v);f.cd[k]=clock+a.cd;f.actions++;f.last=a.n;log(d,tag(d,f)+' → '+a.n);f.cast={k,end:clock+a.cast};return true;}
-function calculate(d,f,t,power,heal){const s=f.s,ts=t.s;let amount=power*s.power,crit=0,glance=0,miss=0,cm=1.5;
+function calculate(d,f,t,power,heal){const s=f.s,ts=t.s;let amount=power*s.power*(1-DAMAGE_VARIANCE+2*DAMAGE_VARIANCE*rng(d)),crit=0,glance=0,miss=0,cm=1.5;
 if(d.v==='old'){crit=cl(.2+(s.luck-(heal?50:ts.inst))/100,0,.8);glance=cl(.2-(s.luck-(heal?50:ts.inst))/100,0,1-crit);cm=2;if(!heal){miss=cl(.1+(ts.resist-s.hit)/100,0,.7);amount*=1-cl(.2+(ts.evasion-s.pen)/200,0,.8);}}
 else{amount*=(1+s.master)*(1+s.resolve*f.resolve/100)*(1+s.brut*(1-t.hp/t.s.hp))/1.436;amount*=heal?1+ts.vital:(1-ts.armor)*(t.hp/t.s.hp<.4?1-ts.caution:1);crit=s.luck;cm=heal?1.5:Math.max(1,1.5*(1-ts.inst));}
 if(!heal){if(f.buff>clock)amount*=1.3;if(t.guard>clock)amount*=.4;}
 const u=rng(d),v=rng(d);let m=1,result='Обычный';
-if(E('simrng').value==='mean'){m=(1-miss)*(crit*cm+glance*.5+1-crit-glance);result='Средний';}
-else if(u<miss){m=0;result='Отражение';}else if(v<crit){m=cm;result='Крит';}else if(v<crit+glance){m=.5;result='Скользящий';}
+if(u<miss){m=0;result='Отражение';}else if(v<crit){m=cm;result='Крит';}else if(v<crit+glance){m=.5;result='Скользящий';}
 return {amount:Math.max(0,amount*m),result};}
 function deal(d,f,t,power,resolveGain){
 const r=calculate(d,f,t,power,false),n=Math.min(t.hp,r.amount);
@@ -73,7 +73,7 @@ else if(k==='guard'){f.guard=clock+a.dur;f.last='Барьер '+a.dur+' с';}
 else if(k==='buff'){f.buff=clock+a.dur;f.last='Усиление '+a.dur+' с';}
 else if(k==='mana'){const n=Math.min(f.s.mp-f.mp,a.power);f.mp+=n;f.last='Мана +'+fmt(n);}
 else if(k==='interrupt'){const ok=cancel(d,t);if(ok)f.interrupts++;f.last=ok?'Каст сорван':'Нет каста';}
-else if(k==='stun'){let chance=1,dur=a.dur;if(d.v==='old'){chance=cl(.85+(f.s.control-t.s.will)/100,.15,1);dur*=cl(1+(f.s.control-t.s.will)/100,.25,1.5);}else dur*=cl(1+f.s.control-t.s.will,.25,1.5);if(E('simrng').value==='mean')dur*=chance;else if(rng(d)>=chance)dur=0;if(dur>0){t.stun=Math.max(t.stun,clock+dur);if(cancel(d,t))f.interrupts++;f.last='Контроль '+fmt(dur,2)+' с';}else f.last='Контроль отражён';}
+else if(k==='stun'){let chance=1,dur=a.dur;if(d.v==='old'){chance=cl(.85+(f.s.control-t.s.will)/100,.15,1);dur*=cl(1+(f.s.control-t.s.will)/100,.25,1.5);}else dur*=cl(1+f.s.control-t.s.will,.25,1.5);if(rng(d)>=chance)dur=0;if(dur>0){t.stun=Math.max(t.stun,clock+dur);if(cancel(d,t))f.interrupts++;f.last='Контроль '+fmt(dur,2)+' с';}else f.last='Контроль отражён';}
 if(d.v==='new'&&a.generate){const gained=Math.min(CLASS_MAX-f.classResource,a.generate);f.classResource+=gained;f.classGenerated+=gained;if(gained)log(d,tag(d,f)+' · ресурс +'+gained);}
 log(d,tag(d,f)+' · '+f.last);}
 function policy(d,f,t){if(!alive(f)||!alive(t))return null;const h=f.hp/f.s.hp,m=manaOn(d.v)?f.mp/f.s.mp:1,choices=[];if(t.cast&&t.cast.end>clock)choices.push('interrupt','stun');if(h<.38&&f.guard<=clock)choices.push('guard');if(h<.58)choices.push('heal');if(manaOn(d.v)&&m<.30)choices.push('mana');if(t.buff>clock&&f.guard<=clock)choices.push('guard');if(h<.72&&f.guard<=clock)choices.push('guard');if(f.buff<=clock&&h>.3&&(!manaOn(d.v)||m>.30))choices.push('buff');if(d.v==='new'&&f.classResource===CLASS_MAX&&t.guard<=clock)choices.push('heavy','shortdot');if(!t.dots.shortdot&&t.guard<=clock)choices.push('shortdot');if(!t.dots.longdot&&(d.v!=='new'||f.classResource<=CLASS_MAX-2))choices.push('longdot');if(t.guard<=clock)choices.push('heavy','stun');choices.push('bolt','heavy');return choices.find(k=>can(d,f,k))||null;}
@@ -100,7 +100,7 @@ E(v+'enemycd').innerHTML=availableSkills(v).map(([k,a])=>a.n+': '+status(d,e,k))
 function draw(){const xmax=Math.max(10,clock),x=t=>60+t/xmax*710,y=h=>270-h*2.4;let s='<path d="M60 30V270H770" stroke="#566174" fill="none"/>';for(let i=0;i<=100;i+=25)s+='<path d="M60 '+y(i)+'H770" stroke="#343c4b" stroke-dasharray="4 5"/><text x="50" y="'+(y(i)+4)+'" text-anchor="end">'+i+'%</text>';const st=Math.max(5,Math.ceil(xmax/25)*5);for(let t=0;t<=xmax;t+=st)s+='<text x="'+x(t)+'" y="298" text-anchor="middle">'+t+' с</text>';['#d5aa67','#d58b7a','#79bce8','#b49ae8'].forEach((col,i)=>{s+='<path d="'+history.map((h,j)=>(j?'L':'M')+x(h[0])+' '+y(h[i+1])).join(' ')+'" stroke="'+col+'" fill="none" stroke-width="2.5"/>';});E('simchart').innerHTML=s;}
 function render(){vs.forEach(v=>renderD(duels[v]));E('simclock').textContent=fmt(clock,2)+' с';E('simplay').textContent=running?'Пауза':clock?'Продолжить':'Начать бой';E('simstep').disabled=running;E('simsummary').innerHTML='<b>Итоги поединков (модель)</b><div class="scroll"><table><thead><tr><th>Показатель</th><th>Старый игрок / цель</th><th>Новый игрок / цель</th></tr></thead><tbody>'+[['Урон','damage'],['В т.ч. периодический','dotDamage'],['Лечение','healed'],['Действия','actions'],['Криты','crits'],['Отражения','misses'],['Прерывания','interrupts'],['Потрачено маны','spent'],['Классовый ресурс получен','classGenerated'],['Классовый ресурс потрачен','classSpent'],['Время ниже 300 маны, с','oom']].map(([n,k])=>'<tr><td>'+n+'</td>'+vs.map(v=>'<td>'+((v==='old'&&(k==='classGenerated'||k==='classSpent')||v==='new'&&(k==='spent'||k==='oom'))?'—':fmt(duels[v].p[k],1)+' / '+fmt(duels[v].e[k],1))+'</td>').join('')+'</tr>').join('')+'<tr><td>Результат / время</td>'+vs.map(v=>'<td>'+(duels[v].done||'В процессе')+' · '+fmt(duels[v].finished??clock,2)+' с</td>').join('')+'</tr></tbody></table></div>';draw();}
 build();for(const v of vs){for(const id of [v+'p',v+'e'])E(id).addEventListener('change',reset);E(v+'auto').addEventListener('change',()=>{duels[v].p.queue=null;render();});for(const [k] of availableSkills(v))E(v+'skill'+k).addEventListener('click',()=>{if(!duels[v].done&&!E(v+'auto').checked){duels[v].p.queue=k;render();}});}
-for(const id of ['simtempo','simrng'])E(id).addEventListener('change',reset);
+for(const id of ['simtempo'])E(id).addEventListener('change',reset);
 E('simspeed').addEventListener('change',()=>{if(running){pause();play();}});
 E('simplay').addEventListener('click',play);E('simstep').addEventListener('click',()=>{if(!running)tick();});E('simreset').addEventListener('click',reset);E('simauto').addEventListener('click',()=>{const on=!vs.every(v=>E(v+'auto').checked);vs.forEach(v=>{E(v+'auto').checked=on;duels[v].p.queue=null;});render();});reset();
 })();
