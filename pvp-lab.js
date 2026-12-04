@@ -30,8 +30,33 @@ window.PvpLab = (function makeEngine(){
  function rng(seed){let x=seed>>>0;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};}
  function player(v,c,seed){const p={...c.points},archetype=c.archetype==='physical'?'physical':'magic',energy=v==='old'&&archetype==='physical',hp=v==='old'?60000+400*p.hp:100000*(1+.0015*p.stamina),maxMana=v==='old'?(energy?100:5000+50*p.mana):5;return {v,p,archetype,energy,profile:c.profile,auto:c.auto,gcd:c.gcd,hp,maxHp:hp,mana:v==='old'?maxMana:0,maxMana,regen:v==='old'?(energy?10:50+.45*p.mana):0,rng:rng(seed),cd:{},ready:0,cast:null,buff:0,guard:0,shield:0,shieldUntil:0,burn:0,burnNext:0,stunned:0,resolve:0,damage:0,skillDamage:Object.fromEntries(Object.entries(skills).filter(([k,a])=>a.school&&a.base).map(([k])=>[k,{damage:0,attempts:0,hits:0,misses:0,crits:0}])),healed:0,taken:0,actions:0,events:0,misses:0,crits:0,moving:false,moves:0,moveTime:0,cancelledCasts:0,aoeDodges:0,aoeHits:0,log:[],hits:[],burst:0,end:null,queued:null,last:'Готов к бою'};}
  function resourceCost(p,a){return p.v==='new'?(a.spend||0):p.energy?Math.round(a.cost/25):a.cost;}
- function skillFor(p,k){const a=skills[k],physical=p.archetype==='physical';if(k==='move')return {...a,name:p.moving?'Остановиться':'Переместиться',desc:'Без затрат и GCD. '+(p.v==='old'?'Начало движения отменяет текущий каст и запрещает новые касты до остановки.':'Движение не прерывает и не блокирует касты.')};if(k==='weak')return {...a,name:physical?'Быстрый удар':'Магический снаряд',icon:physical?'⚔':'✦',desc:physical?'Мгновенный физический удар.':'Мгновенная магическая атака.'};if(k==='heavy')return {...a,name:physical?'Мощный удар':'Мощное заклинание',desc:physical?'Подготовленный физический удар.':'Мощный магический каст.'};if(k==='dot')return {...a,name:physical?'Кровотечение':'Горение',desc:'5 тиков '+(physical?'физического':'магического')+' урона за 10 секунд.'};if(k==='channel')return {...a,name:physical?'Серия ударов':'Поток',desc:'Три тика '+(physical?'физического':'магического')+' урона; прерывание отменяет оставшиеся.'};if(k==='restore')return {...a,desc:p.v==='new'?'Восстанавливает 3 классовых заряда.':physical?'Восстанавливает 35 энергии.':'Восстанавливает 35% максимальной маны.'};return a;}
+ function baseSkillFor(p,k){const a=skills[k],physical=p.archetype==='physical';if(k==='move')return {...a,name:p.moving?'Остановиться':'Переместиться',desc:'Без затрат и GCD. '+(p.v==='old'?'Начало движения отменяет текущий каст и запрещает новые касты до остановки.':'Движение не прерывает и не блокирует касты.')};if(k==='weak')return {...a,name:physical?'Быстрый удар':'Магический снаряд',icon:physical?'⚔':'✦',desc:physical?'Мгновенный физический удар.':'Мгновенная магическая атака.'};if(k==='heavy')return {...a,name:physical?'Мощный удар':'Мощное заклинание',desc:physical?'Подготовленный физический удар.':'Мощный магический каст.'};if(k==='dot')return {...a,name:physical?'Кровотечение':'Горение',desc:'5 тиков '+(physical?'физического':'магического')+' урона за 10 секунд.'};if(k==='channel')return {...a,name:physical?'Серия ударов':'Поток',desc:'Три тика '+(physical?'физического':'магического')+' урона; прерывание отменяет оставшиеся.'};if(k==='restore')return {...a,desc:p.v==='new'?'Восстанавливает 3 классовых заряда.':physical?'Восстанавливает 35 энергии.':'Восстанавливает 35% максимальной маны.'};return a;}
 
+
+ // Talent mode: separate short-lived setup buffs, not a second stat budget.
+ const talents={
+   magic:{
+     power:{name:'Магическая концентрация',max:3,dur:15,color:'#be9bef',builders:'Магический снаряд: +1 при попадании; Горение: +1 при наложении',consumer:'Мощное заклинание'},
+     flow:{name:'Резонанс',max:2,dur:16,color:'#67c5e8',builders:'Мощное заклинание: +1 при попадании; Усиление: +1',consumer:'Поток'},
+     defense:{name:'Сосредоточение',max:2,dur:18,color:'#79c6a1',builders:'Завершённый Поток: +1; Очищение: +1',consumer:'Исцеление или Щит'}
+   },
+   physical:{
+     power:{name:'Боевой настрой',max:3,dur:15,color:'#e6b874',builders:'Быстрый удар: +1 при попадании; Контроль: +2',consumer:'Мощный удар'},
+     flow:{name:'Боевой ритм',max:2,dur:16,color:'#e88e79',builders:'Кровотечение: +1 при наложении; Мощный удар: +1 при попадании',consumer:'Серия ударов'},
+     defense:{name:'Защитная стойка',max:2,dur:18,color:'#79c6a1',builders:'Барьер: +1; завершённая Серия ударов: +1',consumer:'Исцеление или Щит'}
+   }
+ };
+ const talentRules={heavy:{stack:'power',base:.55,per:.20},channel:{stack:'flow',base:.60,per:.25},heal:{stack:'defense',base:.65,per:.20},shield:{stack:'defense',base:.60,per:.25}};
+ function stackCount(p,key,t){const x=p.stacks?.[key];return x&&x.until>t?x.n:0;}
+ function talentFactor(p,k,t){const r=talentRules[k];return p.talents&&r?r.base+r.per*stackCount(p,r.stack,t):1;}
+ function gain(s,p,key,n=1){if(!p.talents)return;const d=talents[p.archetype][key],x=p.stacks[key];x.n=Math.min(d.max,stackCount(p,key,s.t)+n);x.until=round(s.t+d.dur);log(s,p,d.name+' · '+x.n+'/'+d.max);}
+ function consume(s,p,k){const r=talentRules[k];if(!p.talents||!r)return 1;const n=stackCount(p,r.stack,s.t),f=talentFactor(p,k,s.t);p.stacks[r.stack]={n:0,until:0};if(n){p.comboUses++;p.stacksSpent+=n;log(s,p,talents[p.archetype][r.stack].name+' · расход '+n+' · '+Math.round(f*100)+'% базы');}return f;}
+ function skillFor(p,k,t=0){const a=baseSkillFor(p,k);if(!p.talents)return a;const rules=talentRules[k],defs=talents[p.archetype];let desc=a.desc;
+   if(rules){const d=defs[rules.stack];desc+=' Веха: '+Math.round(rules.base*100)+'% базовой эффективности, +'+Math.round(rules.per*100)+' п.п. за стак «'+d.name+'» (макс. '+d.max+'). Расход при '+(k==='channel'?'первом тике':'применении')+'.';}
+   const builders=p.archetype==='magic'?{weak:'power',dot:'power',heavy:'flow',buff:'flow',channel:'defense',cleanse:'defense'}:{weak:'power',control:'power',dot:'flow',heavy:'flow',guard:'defense',channel:'defense'};
+   if(builders[k])desc+=' Создаёт стаки: '+defs[builders[k]].builders+'.';
+   return {...a,desc};
+ }
  // PvP is deliberately isolated from the PvE engine. One ruleset per encounter.
  delete skills.move;
  const sides=['a','b'],other=slot=>slot==='a'?'b':'a';
@@ -40,9 +65,9 @@ window.PvpLab = (function makeEngine(){
    const seed=c.seed>>>0,players={};
    for(const slot of sides){const x=c[slot];if(!x||x.era&&x.era!==c.era)throw Error('Смешанный бой запрещён');
      const expected=Object.keys(defs[c.era]);if(Object.keys(x.points).length!==expected.length||expected.some(k=>!Number.isInteger(x.points[k])||x.points[k]<0)||sum(x.points)!==BUDGET)throw Error('Некорректный бюджет характеристик');
-     const p=player(c.era,x,(seed+(slot==='a'?11:7919))>>>0);p.slot=slot;p.dot=null;p.weakUntil=0;p.absorbed=0;p.interrupts=0;p.controlTime=0;players[slot]=p;
+     const p=player(c.era,x,(seed+(slot==='a'?11:7919))>>>0);p.slot=slot;p.talents=c.talents===true;p.stacks={power:{n:0,until:0},flow:{n:0,until:0},defense:{n:0,until:0}};p.comboUses=0;p.stacksSpent=0;p.dot=null;p.weakUntil=0;p.absorbed=0;p.interrupts=0;p.controlTime=0;players[slot]=p;
    }
-   return {era:c.era,seed,t:0,players,done:false,winner:null,history:[[0,players.a.hp,players.b.hp]]};
+   return {era:c.era,talents:c.talents===true,seed,t:0,players,done:false,winner:null,history:[[0,players.a.hp,players.b.hp]]};
  }
  function target(s,p){return s.players[other(p.slot)];}
  function active(s,p){return !s.done&&p.hp>0&&target(s,p).hp>0;}
@@ -57,7 +82,7 @@ window.PvpLab = (function makeEngine(){
    if(p.buff>t)n*=p.profile==='burst'?1.65:1.3;if(b.weakUntil>t)n*=1.2;if(b.guard>t)n*=.4;if(b.shieldUntil>t&&b.shield>0){const absorb=Math.min(n,b.shield);b.shield-=absorb;b.absorbed+=absorb;n-=absorb;}
    const amt=Math.min(b.hp,Math.max(0,n));b.hp-=amt;b.taken+=amt;p.damage+=amt;a.damage+=amt;a.hits++;p.hits.push([t,amt]);p.hits=p.hits.filter(x=>x[0]>t-5);p.burst=Math.max(p.burst,p.hits.reduce((acc,x)=>acc+x[1],0));
    if(p.v==='new'&&q.blood)heal(s,p,amt*cl(q.blood*.0001335,0,.3),true);
-   log(s,p,skillFor(p,k).name+' · '+Math.round(amt).toLocaleString('ru-RU')+result);log(s,b,'Получено '+Math.round(amt).toLocaleString('ru-RU')+result);
+   log(s,p,skillFor(p,k).name+' · '+Math.round(amt).toLocaleString('ru-RU')+result);log(s,b,'Получено '+Math.round(amt).toLocaleString('ru-RU')+result);if(k==='weak')gain(s,p,'power');if(k==='heavy')gain(s,p,'flow');
    if(b.hp<=1e-6){b.hp=0;log(s,b,'Персонаж погиб');log(s,p,'Победа');s.done=true;s.winner=p.slot;for(const fighter of Object.values(s.players))fighter.end=t;s.history.push([t,s.players.a.hp,s.players.b.hp]);}
  }
  function available(s,p,k){const a=skills[k],b=target(s,p),t=s.t;if(!a||!active(s,p))return false;
@@ -66,19 +91,19 @@ window.PvpLab = (function makeEngine(){
  }
  function spendResource(p,a){const cost=resourceCost(p,a);if(p.mana+1e-7<cost)return false;p.mana=Math.max(0,p.mana-cost);return true;}
  function finish(s,p,k){const a=skills[k],b=target(s,p),t=s.t;if(!active(s,p))return;if(k!=='channel'&&!spendResource(p,a))return;if(p.v==='new'&&a.gen)p.mana=cl(p.mana+a.gen,0,5);
-   switch(k){case'weak':case'heavy':hit(s,p,k,a.base);break;case'dot':b.dot={next:round(t+a.interval),end:round(t+a.dur),k};log(s,p,skillFor(p,k).name+' наложено');break;case'channel':break;
-   case'control':{const dur=cl(a.dur*(1+p.p.control*.005)/(1+b.p.will*.005),.5,5);b.stunned=round(t+dur);if(b.cast){b.cast=null;p.interrupts++;log(s,b,'Каст прерван');}log(s,p,'Контроль · '+dur.toFixed(1)+' с');break;}
-   case'buff':p.buff=round(t+a.dur);log(s,p,'Усиление');break;case'debuff':b.weakUntil=round(t+a.dur);log(s,p,'Уязвимость');break;case'guard':p.guard=round(t+a.dur);log(s,p,'Барьер');break;case'shield':p.shield=p.maxHp*.15;p.shieldUntil=round(t+a.dur);log(s,p,'Щит');break;
-   case'heal':log(s,p,'Исцеление · '+Math.round(heal(s,p,a.base)));break;case'cleanse':p.dot=null;p.stunned=0;log(s,p,'Очищение');break;case'dispel':b.buff=0;log(s,p,'Усиление противника снято');break;case'restore':p.mana=cl(p.mana+(p.v==='old'?p.maxMana*.35:3),0,p.maxMana);log(s,p,'Ресурс восстановлен');break;}
+   switch(k){case'weak':hit(s,p,k,a.base);break;case'heavy':hit(s,p,k,a.base*consume(s,p,k));break;case'dot':b.dot={next:round(t+a.interval),end:round(t+a.dur),k};log(s,p,skillFor(p,k).name+' наложено');gain(s,p,p.archetype==='magic'?'power':'flow');break;case'channel':gain(s,p,'defense');break;
+   case'control':{const dur=cl(a.dur*(1+p.p.control*.005)/(1+b.p.will*.005),.5,5);b.stunned=round(t+dur);if(b.cast){b.cast=null;p.interrupts++;log(s,b,'Каст прерван');}log(s,p,'Контроль · '+dur.toFixed(1)+' с');if(p.archetype==='physical')gain(s,p,'power',2);break;}
+   case'buff':p.buff=round(t+a.dur);log(s,p,'Усиление');if(p.archetype==='magic')gain(s,p,'flow');break;case'debuff':b.weakUntil=round(t+a.dur);log(s,p,'Уязвимость');break;case'guard':p.guard=round(t+a.dur);log(s,p,'Барьер');if(p.archetype==='physical')gain(s,p,'defense');break;case'shield':p.shield=p.maxHp*.15*consume(s,p,k);p.shieldUntil=round(t+a.dur);log(s,p,'Щит');break;
+   case'heal':log(s,p,'Исцеление · '+Math.round(heal(s,p,a.base*consume(s,p,k))));break;case'cleanse':p.dot=null;p.stunned=0;log(s,p,'Очищение');if(p.archetype==='magic')gain(s,p,'defense');break;case'dispel':b.buff=0;log(s,p,'Усиление противника снято');break;case'restore':p.mana=cl(p.mana+(p.v==='old'?p.maxMana*.35:3),0,p.maxMana);log(s,p,'Ресурс восстановлен');break;}
  }
  function use(s,p,k){if(!available(s,p,k))return false;const a=skills[k];p.actions++;p.cd[k]=round(s.t+a.cd);p.ready=round(s.t+p.gcd);p.queued=null;if(a.cast){p.cast={k,start:s.t,end:round(s.t+a.cast),next:round(s.t+1),paid:false};log(s,p,'Каст: '+skillFor(p,k).name);}else finish(s,p,k);return true;}
- function ai(s,p){const b=target(s,p),t=s.t,list=[];if(p.stunned>t)list.push('cleanse');if(b.cast&&['heavy','channel','heal','restore'].includes(b.cast.k))list.push('control');if(b.cast&&['heavy','channel'].includes(b.cast.k)&&b.cast.end-t<=1.5&&p.guard<=t)list.push('guard','shield');if(b.buff>t)list.push('dispel');if(p.hp/p.maxHp<.48)list.push('heal','shield');if(p.dot&&p.hp/p.maxHp<.7)list.push('cleanse');if(p.v==='old'&&p.mana/p.maxMana<.27||p.v==='new'&&p.mana<=1)list.push('restore');if(p.profile==='burst'){if(p.v==='old'||p.mana>=3)list.push('buff','debuff');list.push('heavy','channel','dot','weak');}else list.push('debuff','dot','buff','channel','heavy','weak');for(const k of list)if(use(s,p,k))break;}
+ function ai(s,p){const b=target(s,p),t=s.t,list=[];if(p.stunned>t)list.push('cleanse');if(b.cast&&['heavy','channel','heal','restore'].includes(b.cast.k))list.push('control');if(b.cast&&['heavy','channel'].includes(b.cast.k)&&b.cast.end-t<=1.5&&p.guard<=t)list.push('guard','shield');if(b.buff>t)list.push('dispel');if(p.hp/p.maxHp<.48)list.push('heal','shield');if(p.dot&&p.hp/p.maxHp<.7)list.push('cleanse');if(p.v==='old'&&p.mana/p.maxMana<.27||p.v==='new'&&p.mana<=1)list.push('restore');if(p.talents){const power=stackCount(p,'power',t),flow=stackCount(p,'flow',t);if(p.profile==='burst'&&power>=3)list.push('buff','debuff');if(power>=3)list.push('heavy');if(flow>=2)list.push('channel');if(p.archetype==='physical'&&power<2)list.push('control');if(p.archetype==='magic'&&power<3||p.archetype==='physical'&&flow<2)list.push('dot');if(p.archetype==='magic'&&flow<2)list.push('buff');if(power<3)list.push('weak');list.push('debuff','dot','buff','weak');}else if(p.profile==='burst'){if(p.v==='old'||p.mana>=3)list.push('buff','debuff');list.push('heavy','channel','dot','weak');}else list.push('debuff','dot','buff','channel','heavy','weak');for(const k of list)if(use(s,p,k))break;}
  function step(s){if(s.done)return;s.t=round(s.t+DT);const t=s.t,order=Math.round(t*10)%2?['a','b']:['b','a'];
-   for(const slot of order){const p=s.players[slot];if(!active(s,p))continue;p.mana=cl(p.mana+p.regen*DT,0,p.maxMana);if(p.stunned>t)p.controlTime=round(p.controlTime+DT);const c=p.cast;if(c){if(c.k==='channel'&&c.next<=t+1e-7&&c.next<=c.end+1e-7){if(!c.paid){if(!spendResource(p,skills.channel)){p.cast=null;continue;}c.paid=true;}hit(s,p,'channel',skills.channel.base);c.next=round(c.next+1);}if(c.end<=t+1e-7){p.cast=null;finish(s,p,c.k);}}}
+   for(const slot of order){const p=s.players[slot];if(!active(s,p))continue;p.mana=cl(p.mana+p.regen*DT,0,p.maxMana);if(p.stunned>t)p.controlTime=round(p.controlTime+DT);const c=p.cast;if(c){if(c.k==='channel'&&c.next<=t+1e-7&&c.next<=c.end+1e-7){if(!c.paid){if(!spendResource(p,skills.channel)){p.cast=null;continue;}c.paid=true;c.factor=consume(s,p,'channel');}hit(s,p,'channel',skills.channel.base*(c.factor??1));c.next=round(c.next+1);}if(c.end<=t+1e-7){p.cast=null;finish(s,p,c.k);}}}
    for(const slot of order){const b=s.players[slot],d=b.dot;if(!d||!active(s,b))continue;if(d.next<=t+1e-7&&d.next<=d.end+1e-7){hit(s,target(s,b),d.k,skills[d.k].base);d.next=round(d.next+skills[d.k].interval);}if(d.next>d.end+1e-7)b.dot=null;}
    for(const slot of order){const p=s.players[slot];if(!active(s,p))continue;if(p.queued&&available(s,p,p.queued))use(s,p,p.queued);else if(p.auto)ai(s,p);}
    if(t>=LIMIT||sides.some(k=>s.players[k].hp<=0)){s.done=true;s.winner=s.players.a.hp<=0?'b':s.players.b.hp<=0?'a':null;for(const p of Object.values(s.players))p.end=t;}
    if(Math.round(t*10)%10===0||s.done)s.history.push([t,s.players.a.hp,s.players.b.hp]);
  }
- return {defs,skills,preset,adjust,create,step,use,available,active,statGroup,resourceCost,skillFor,dodgeChance,BUDGET,DT,LIMIT,sum};
+ return {defs,skills,preset,adjust,create,step,use,available,active,statGroup,resourceCost,skillFor,dodgeChance,talents,talentRules,stackCount,talentFactor,BUDGET,DT,LIMIT,sum};
 })();
