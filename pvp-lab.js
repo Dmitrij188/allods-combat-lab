@@ -58,7 +58,7 @@ window.PvpLab = (function makeEngine(){
    const amt=Math.min(b.hp,Math.max(0,n));b.hp-=amt;b.taken+=amt;p.damage+=amt;a.damage+=amt;a.hits++;p.hits.push([t,amt]);p.hits=p.hits.filter(x=>x[0]>t-5);p.burst=Math.max(p.burst,p.hits.reduce((acc,x)=>acc+x[1],0));
    if(p.v==='new'&&q.blood)heal(s,p,amt*cl(q.blood*.0001335,0,.3),true);
    log(s,p,skillFor(p,k).name+' · '+Math.round(amt).toLocaleString('ru-RU')+result);log(s,b,'Получено '+Math.round(amt).toLocaleString('ru-RU')+result);
-   if(b.hp<=1e-6){b.hp=0;log(s,b,'Персонаж погиб');log(s,p,'Победа');}
+   if(b.hp<=1e-6){b.hp=0;log(s,b,'Персонаж погиб');log(s,p,'Победа');s.done=true;s.winner=p.slot;for(const fighter of Object.values(s.players))fighter.end=t;s.history.push([t,s.players.a.hp,s.players.b.hp]);}
  }
  function available(s,p,k){const a=skills[k],b=target(s,p),t=s.t;if(!a||!active(s,p))return false;
    if(p.cast||p.stunned>t&&k!=='cleanse'||p.ready>t+1e-7||(p.cd[k]||0)>t+1e-7||p.mana<resourceCost(p,a)-1e-7)return false;
