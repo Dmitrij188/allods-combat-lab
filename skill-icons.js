@@ -27,7 +27,7 @@ window.SkillIcons=(function(){
     "guard": "WarriorShieldBlock",
     "shield": "WarriorDefenseCombo",
     "control": "WarriorsForce",
-    "instant": "WarriorAttackCombo",
+    "instant": "MotivatedAggression",
     "mobility": "WarriorCharge",
     "restore": "WarriorInnerRage"
   }
