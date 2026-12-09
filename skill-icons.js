@@ -12,8 +12,9 @@ window.SkillIcons=(function(){
     "debuff": "MageFireArrow",
     "guard": "MageStoneskin",
     "shield": "MirrorImage",
-    "control": "MageIceComet",
-    "move": "MageFlash",
+    "control": "MageIceArrow",
+    "instant": "MageIceComet",
+    "mobility": "MageLevitate",
     "cleanse": "ResistElements"
   },
   "physical": {
@@ -26,6 +27,8 @@ window.SkillIcons=(function(){
     "guard": "WarriorShieldBlock",
     "shield": "WarriorDefenseCombo",
     "control": "WarriorsForce",
+    "instant": "WarriorAttackCombo",
+    "mobility": "WarriorCharge",
     "restore": "WarriorInnerRage"
   }
 };
