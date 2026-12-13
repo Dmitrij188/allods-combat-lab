@@ -4,6 +4,7 @@
 window.SkillIcons=(function(){
  const map={
   "magic": {
+    "freecast": "MageFlash",
     "weak": "FireBolt",
     "heavy": "MageFireball",
     "dot": "MageConflagrate",
