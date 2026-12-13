@@ -70,4 +70,5 @@
  document.querySelectorAll('select[data-config],input[type=number][data-config]').forEach(el=>el.addEventListener('change',()=>{if(el.id==='seed')el.value=config().seed;if(el.id==='start-distance')el.value=config().distance;for(const v of vs)if(el.id===v+'archetype'){saved[v][selected[v]]={...points[v]};selected[v]=el.value;points[v]=saved[v][selected[v]]?{...saved[v][selected[v]]}:E.preset(era,selected[v]);syncStats(v);}reset();}));
  document.querySelectorAll('.skill').forEach(button=>button.addEventListener('click',()=>{if(state.done)return;start();const p=state.players[button.dataset.v],k=button.dataset.k;p.auto=false;$(p.slot+'auto').checked=false;if(!E.use(state,p,k))p.queued=p.queued===k?null:k;render();}));
  $('play').addEventListener('click',play);$('reset').addEventListener('click',reset);reset();
+ window.CombatBatch.mount({engine:E,config,slots:vs,names,pvp:true});
 })();
