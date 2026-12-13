@@ -33,6 +33,10 @@ main{padding-top:10px}.toolbar{position:sticky;top:0;z-index:10;padding:8px 0;ma
 .arena .bar.vital-bar{position:relative;display:block;width:100%;height:24px;margin:2px 0;border-radius:4px;overflow:hidden;background:#10151d;border:1px solid #536171;box-sizing:border-box}
 .arena .bar.vital-bar.resource{height:20px;margin-top:2px;margin-bottom:8px}
 .arena .vital-bar>i{position:absolute;inset:0 auto 0 0;height:100%;border-radius:0;z-index:0}
+.arena .vital-bar.hp>i{z-index:1;transition:none!important}
+.arena .vital-bar.hp .hp-damage-trail{position:absolute;inset:0 auto 0 0;background:#d33c41;z-index:0;pointer-events:none}
+.arena .vital-bar.hp .hp-change-edge{position:absolute;top:0;bottom:0;width:3px;transform:translateX(-50%);background:#fff;box-shadow:0 0 5px #fff;z-index:2;opacity:0;pointer-events:none}
+.arena .vital-bar.hp .vital-value{z-index:3}
 .arena .vital-bar .vital-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .arena .vital-bar .vital-value{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:12px;line-height:1;font-weight:650;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;font-variant-numeric:tabular-nums;pointer-events:none}
 @media(max-width:550px){.arena .vital-bar .vital-value{font-size:10px}}
@@ -61,4 +65,4 @@ main{padding-top:10px}.toolbar{position:sticky;top:0;z-index:10;padding:8px 0;ma
 </main><footer>Экспериментальная лаборатория · v0.51.1 · <a href="simulator-duels.html">Архив дуэлей</a> · <a href="https://github.com/Dmitrij188/allods-combat-lab">Исходный код</a></footer>
 <button id="meter-toggle" type="button" class="meter-toggle" aria-expanded="false" aria-controls="dps-meter">▥ DPS-метр</button>
 <aside id="dps-meter" class="dps-meter" aria-label="Детализация нанесённого урона" hidden><div class="meter-header"><h2>DPS-метр</h2><button id="meter-close" type="button" aria-label="Закрыть DPS-метр">×</button></div><div class="meter-options"><label for="meter-filter">Персонаж</label><select id="meter-filter"><option value="both">Обе модели</option><option value="old">1.0–4.0</option><option value="new">Современная</option></select></div><div id="meter-content" class="meter-content"></div><p class="meter-note">Фактический урон по HP цели, включая периодические и канальные тики. DPS = урон умения / время боя персонажа. Промахи не наносят урон.</p></aside>
-<script src="boss-lab.js?v=0.51.1&rev=darkmagic-speed"></script><script src="skill-icons.js?v=0.51"></script><script src="combat-batch.js?v=0.50"></script><script src="boss-ui.js?v=0.51&rev=darkmagic"></script></body></html>
+<script src="boss-lab.js?v=0.51.1&rev=darkmagic-speed"></script><script src="skill-icons.js?v=0.51"></script><script src="combat-batch.js?v=0.50"></script><script src="health-trail.js?rev=1"></script><script src="boss-ui.js?v=0.51&rev=health-trail"></script></body></html>
