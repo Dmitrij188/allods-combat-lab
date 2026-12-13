@@ -23,7 +23,7 @@ window.CombatTooltip=(function(){
    const ico=b.querySelector('.ico');if(ico){const copy=ico.cloneNode(true);copy.removeAttribute('id');copy.style.cssText='display:grid;place-items:center;flex:0 0 34px;font-size:23px';heading.append(copy);}
    const name=el('strong',d.name);name.style.cssText='color:#efd49c;font-size:15px';heading.append(name);tip.append(heading);
    const meta=el('div','');meta.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;color:#c3d5e5;font-size:12px;border-bottom:1px solid #46515d;padding-bottom:8px;margin-bottom:8px';
-   for(const [k,v] of d.rows){const n=el('div',k+': '+v);meta.append(n);}tip.append(meta,el('div',d.desc));
+   for(const [k,v] of d.rows){const n=el('div',k+': '+v);meta.append(n);}tip.append(meta);const flavor=el('div',d.flavor||'');flavor.style.cssText='color:#b6b0a5;font-style:italic;margin-bottom:8px';tip.append(flavor);const damage=el('div','Базовый урон: '+d.damage);damage.style.cssText='color:#f1ce88;font-weight:650;margin-bottom:6px';tip.append(damage);const effect=el('div',d.effect||'');effect.style.cssText='color:#e4e6eb;line-height:1.5';tip.append(effect);
    b.setAttribute('aria-describedby',tip.id);tip.hidden=false;place(b);
   }
   // Delegated hover works for both mouse and hover-capable pens.
