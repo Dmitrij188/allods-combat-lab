@@ -25,7 +25,7 @@ window.BossLab = (function makeEngine(){
  move:{name:'Переместиться',icon:'➜',type:'Движение',cast:0,cd:0,cost:0,off:true,desc:'Переключает движение без расхода ресурса и GCD.'},
  cleanse:{name:'Очищение',icon:'✧',type:'Снятие эффекта',cast:0,cd:18,cost:350,desc:'Снимает ожог и контроль с себя.'},
  dispel:{name:'Рассеивание',icon:'◇',type:'Снятие эффекта',cast:0,cd:26,cost:350,desc:'Снимает усиление босса.'},
- freecast:{name:'Свободный каст',icon:'✧',type:'Усиление',cast:0,cd:45,cost:0,dur:12,desc:'На 12 с разрешает магу применять любые заклинания в движении. Только старая система.'},
+ freecast:{name:'Свободный каст',icon:'✧',type:'Усиление',cast:0,cd:75,off:true,cost:0,dur:12,desc:'На 12 с разрешает магу применять любые заклинания в движении. Только старая система.'},
  restore:{name:'Восстановление',icon:'↻',type:'Ресурс',cast:2,cd:25,cost:0,desc:'Возвращает 35% маны или 3 классовых заряда.'}
  };
  function rng(seed){let x=seed>>>0;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};}
