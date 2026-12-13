@@ -29,7 +29,7 @@
  function makeBossBars(){const shared=$('mode').value==='shared';$('bossbars').innerHTML=(shared?bar('bossoldhp','HP босса','hp')+bar('bossoldcast','Каст босса','cast'):bar('bossoldhp','HP · старая модель','hp')+bar('bossoldcast','Каст · старая','cast')+bar('bossnewhp','HP · новая модель','hp')+bar('bossnewcast','Каст · новая','cast'));$('parallellegend').hidden=shared;$('boss').querySelector('.heading small').textContent=shared?'Общая цель':'Две одинаковые копии';}
  function stop(){if(timer!==null)clearInterval(timer);timer=null;}
  function lock(on){document.querySelectorAll('[data-config]').forEach(x=>x.disabled=on);}
- function reset(){stop();started=false;lock(false);state=E.create(config());state.history.push([0,state.bosses.old.hp,state.bosses.new.hp,state.players.old.hp,state.players.new.hp]);makeBossBars();render();}
+ function reset(){stop();started=false;lock(false);state=E.create(config());state.visual=true;state.history.push([0,state.bosses.old.hp,state.bosses.new.hp,state.players.old.hp,state.players.new.hp]);makeBossBars();render();}
  function start(){if(state.done)return;started=true;lock(true);}
  function tick(){start();const speed=Number($('speed').value);for(let i=0;i<speed&&!state.done;i++)E.step(state);if(state.done)stop();render();}
  function play(){if(state.done){reset();}if(timer!==null){stop();render();return;}start();timer=setInterval(tick,100);render();}
@@ -45,10 +45,10 @@
    const mode=$('meter-filter').value,visible=mode==='both'?vs:[mode];
    $('meter-content').innerHTML=visible.map(v=>{
      const p=state.players[v],elapsed=p.end??state.t,rate=n=>elapsed?n/elapsed:0,ratio=n=>p.damage?100*n/p.damage:0;
-     const rows=Object.entries(p.skillDamage).sort((a,b)=>b[1].damage-a[1].damage);
+     const rows=Object.entries(p.skillDamage).filter(([k,a])=>a.attempts||a.uses||a.healed||a.absorbed).sort((a,b)=>b[1].damage-a[1].damage);
      return '<section class="meter-group meter-'+v+'"><div class="meter-group-head"><div><strong>'+names[v]+'</strong><small> '+(p.archetype==='physical'?'Физик':'Маг')+' · '+fmt(elapsed,1)+' с</small></div><b>'+fmt(rate(p.damage))+' DPS</b></div><div class="meter-total">Всего урона <strong>'+fmt(p.damage)+'</strong></div><div class="meter-columns"><span>Умение / доля</span><span>Урон</span><span>DPS</span></div>'+rows.map(([k,a])=>{
-       const skill=E.skillFor(p,k),share=ratio(a.damage);
-       return '<div class="meter-row" title="Попаданий: '+a.hits+' · Промахов: '+a.misses+' · Критов: '+a.crits+'"><i class="meter-fill" style="width:'+share+'%"></i><div class="meter-skill"><strong>'+(window.SkillIcons?window.SkillIcons.meter(p,k,skill.icon):skill.icon+' ')+skill.name+'</strong><small>'+fmt(share,1)+'% · '+a.hits+' поп.</small></div><b>'+fmt(a.damage)+'</b><span>'+fmt(rate(a.damage))+'</span></div>';
+       const skill=k==='blood'?{name:'Кровожадность',icon:'✚'}:E.skillFor(p,k),share=ratio(a.damage);
+       return '<div class="meter-row" title="Попаданий: '+a.hits+' · Промахов: '+a.misses+' · Критов: '+a.crits+'"><i class="meter-fill" style="width:'+share+'%"></i><div class="meter-skill"><strong>'+(window.SkillIcons&&E.skills[k]?window.SkillIcons.meter(p,k,skill.icon):skill.icon+' ')+skill.name+'</strong><small>'+fmt(share,1)+'% · '+a.hits+' поп. · '+a.misses+' пром. · '+a.crits+' крит. · '+(a.uses||0)+' прим.'+(a.healed?' · Лечение '+fmt(a.healed):'')+(a.absorbed?' · Поглощено '+fmt(a.absorbed):'')+'</small></div><b>'+fmt(a.damage)+'</b><span>'+fmt(rate(a.damage))+'</span></div>';
      }).join('')+'</section>';
    }).join('');
  }
@@ -57,7 +57,7 @@
  $('meter-close').addEventListener('click',()=>toggleMeter(false));
  $('meter-filter').addEventListener('change',renderMeter);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dps-meter').hidden){toggleMeter(false);$('meter-toggle').focus();}});
- function render(){$('clock').textContent=fmt(state.t,1)+' с';$('play').textContent=state.done?'Новый бой':timer!==null?'Пауза':started?'Продолжить':'Начать бой';vs.forEach(renderHero);renderBoss();renderResults();renderMeter();}
+ function render(){$('clock').textContent=fmt(state.t,1)+' с';$('play').textContent=state.done?'Новый бой':timer!==null?'Пауза':started?'Продолжить':'Начать бой';vs.forEach(renderHero);vs.forEach((v,i)=>window.CombatFloat.render($(v),state.players[v],E,i===0));renderBoss();renderResults();renderMeter();}
  vs.forEach(syncStats);document.querySelectorAll('[data-stat]').forEach(el=>el.addEventListener('input',()=>{const v=el.dataset.v;points[v]=E.adjust(points[v],el.dataset.stat,Number(el.value));syncStats(v);reset();}));
  Object.keys(bossDefs).forEach(k=>$('def'+k).addEventListener('input',()=>{$('outdef'+k).textContent=$('def'+k).value;reset();}));
  document.querySelectorAll('select[data-config],input[type=number][data-config]').forEach(el=>el.addEventListener('change',()=>{if(el.type==='number'){el.value=num(el.id,Number(el.min),Number(el.max),Number(el.defaultValue));}for(const v of vs)if(el.id===v+'archetype'){saved[v][selected[v]]={...points[v]};selected[v]=el.value;points[v]=saved[v][selected[v]]?{...saved[v][selected[v]]}:E.preset(v,selected[v]);syncStats(v);}reset();}));
