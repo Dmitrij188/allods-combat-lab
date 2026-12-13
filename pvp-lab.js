@@ -29,7 +29,7 @@ window.PvpLab = (function makeEngine(){
  move:{name:'Переместиться',icon:'➜',type:'Движение',cast:0,cd:0,cost:0,off:true,desc:'Переключает движение без расхода ресурса и GCD.'},
  cleanse:{name:'Очищение',icon:'✧',type:'Снятие эффекта',cast:0,cd:18,cost:350,desc:'Снимает периодический урон и контроль с себя.'},
  dispel:{name:'Рассеивание',icon:'◇',type:'Снятие эффекта',cast:0,cd:26,cost:350,desc:'Снимает усиление противника.'},
- freecast:{name:'Свободный каст',icon:'✧',type:'Усиление',cast:0,cd:45,cost:0,dur:12,desc:'На 12 с разрешает магу применять любые заклинания в движении. Только старая система.'},
+ freecast:{name:'Свободный каст',icon:'✧',type:'Усиление',cast:0,cd:75,off:true,cost:0,dur:12,desc:'На 12 с разрешает магу применять любые заклинания в движении. Только старая система.'},
  restore:{name:'Восстановление',icon:'↻',type:'Ресурс',cast:2,cd:25,cost:0,desc:'Возвращает 35% маны или 3 классовых заряда.'}
  };
  function rng(seed){let x=seed>>>0;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};}
@@ -102,7 +102,7 @@ window.PvpLab = (function makeEngine(){
    if(b.hp<=1e-6){b.hp=0;log(s,b,'Персонаж погиб');log(s,p,'Победа');s.done=true;s.winner=p.slot;for(const fighter of Object.values(s.players))fighter.end=t;s.history.push([t,s.players.a.hp,s.players.b.hp]);}
  }
  function available(s,p,k){const a=skills[k]&&baseSkillFor(p,k),b=target(s,p),t=s.t;if(!a||!active(s,p))return false;if(k==='move'||k==='retreat')return p.stunned<=t;if(k==='freecast'&&(p.v!=='old'||p.archetype!=='magic'))return false;if(p.v==='old'&&p.archetype==='magic'&&p.freecastUntil<=s.t&&p.moving&&a.cast>0)return false;if(!inRange(s,p,k))return false;if(k==='mobility'&&(p.archetype==='physical'?(s.distance<=SPACE.melee||s.distance>SPACE.charge):s.distance>=SPACE.max))return false;
-   if(p.cast||p.stunned>t&&k!=='cleanse'||p.ready>t+1e-7||(p.cd[k]||0)>t+1e-7||p.mana<resourceCost(p,a)-1e-7)return false;
+   if(p.cast&&!a.off||p.stunned>t&&k!=='cleanse'||(!a.off&&p.ready>t+1e-7)||(p.cd[k]||0)>t+1e-7||p.mana<resourceCost(p,a)-1e-7)return false;
    if(k==='cleanse'&&!p.dot&&p.stunned<=t||k==='dispel'&&b.buff<=t||k==='control'&&b.stunned>t)return false;return true;
  }
  function spendResource(p,a){const cost=resourceCost(p,a);if(p.mana+1e-7<cost)return false;p.mana=Math.max(0,p.mana-cost);return true;}
@@ -113,7 +113,7 @@ window.PvpLab = (function makeEngine(){
    case'freecast':p.freecastUntil=round(t+a.dur);log(s,p,'Свободный каст · 12 с');break;case'buff':p.buff=round(t+a.dur);log(s,p,'Усиление');if(p.archetype==='magic')gain(s,p,'flow');break;case'debuff':b.weakUntil[p.archetype]=Math.max(b.weakUntil[p.archetype],round(t+a.dur));log(s,p,a.name);break;case'guard':p.guard=round(t+a.dur);log(s,p,'Барьер');if(p.archetype==='physical')gain(s,p,'defense');break;case'shield':p.shieldUntil=round(t+a.dur);if(p.archetype==='magic'){p.mirrors=4;p.shield=0;log(s,p,'Отражения · 4 заряда');}else{p.shield=p.maxHp*.15*consume(s,p,k);log(s,p,'Щит');}break;
    case'heal':log(s,p,'Исцеление · '+Math.round(heal(s,p,a.base*consume(s,p,k))));break;case'cleanse':p.dot=null;p.stunned=0;p.knockdownUntil=0;log(s,p,'Очищение');if(p.archetype==='magic')gain(s,p,'defense');break;case'dispel':b.buff=0;log(s,p,'Усиление противника снято');break;case'restore':p.mana=cl(p.mana+(p.v==='old'?p.maxMana*.35:3),0,p.maxMana);log(s,p,'Ресурс восстановлен');break;}
  }
- function use(s,p,k){if(!available(s,p,k))return false;if(k==='move'||k==='retreat'){const d=k==='move'?-1:1;p.queued=null;return setMotion(s,p,p.motion===d?0:d);}const a=baseSkillFor(p,k);p.actions++;p.cd[k]=round(s.t+a.cd);p.ready=round(s.t+p.gcd);p.queued=null;if(a.cast){p.cast={k,start:s.t,end:round(s.t+a.cast),next:round(s.t+1),paid:false};log(s,p,'Каст: '+skillFor(p,k).name);}else finish(s,p,k);return true;}
+ function use(s,p,k){if(!available(s,p,k))return false;if(k==='move'||k==='retreat'){const d=k==='move'?-1:1;p.queued=null;return setMotion(s,p,p.motion===d?0:d);}const a=baseSkillFor(p,k);p.actions++;p.cd[k]=round(s.t+a.cd);if(!a.off)p.ready=round(s.t+p.gcd);p.queued=null;if(a.cast){p.cast={k,start:s.t,end:round(s.t+a.cast),next:round(s.t+1),paid:false};log(s,p,'Каст: '+skillFor(p,k).name);}else finish(s,p,k);return true;}
  // A mage only retreats when the melee opponent cannot immediately follow.
  // At equal running speed, continuous retreat would never create new distance.
  function chargeThreat(s,p,b){return b.archetype==='physical'&&b.stunned<=s.t&&s.distance>SPACE.melee&&s.distance<=SPACE.charge&&walkTime(s,b)>SPACE.walkThreshold+1e-7&&(b.cd.mobility||0)<=s.t+1e-7&&b.ready<=s.t+1e-7&&!b.cast&&b.mana>=resourceCost(b,baseSkillFor(b,'mobility'));}
