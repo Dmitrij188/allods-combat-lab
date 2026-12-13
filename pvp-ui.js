@@ -21,7 +21,7 @@
 
  function stop(){if(timer!==null)clearInterval(timer);timer=null;}
  function lock(on){document.querySelectorAll('[data-config]').forEach(x=>x.disabled=on);}
- function reset(){stop();started=false;lock(false);state=E.create(config());render();}
+ function reset(){stop();started=false;lock(false);state=E.create(config());state.visual=true;render();}
  function start(){if(state.done)return;started=true;lock(true);}
  function tick(){start();const speed=Number($('speed').value);for(let i=0;i<speed&&!state.done;i++)E.step(state);if(state.done)stop();render();}
  function play(){if(state.done)reset();if(timer!==null){stop();render();return;}start();timer=setInterval(tick,100);render();}
@@ -45,10 +45,10 @@
    const mode=$('meter-filter').value,visible=mode==='both'?vs:[mode];
    $('meter-content').innerHTML=visible.map(v=>{
      const p=state.players[v],elapsed=p.end??state.t,rate=n=>elapsed?n/elapsed:0,ratio=n=>p.damage?100*n/p.damage:0;
-     const rows=Object.entries(p.skillDamage).sort((a,b)=>b[1].damage-a[1].damage);
+     const rows=Object.entries(p.skillDamage).filter(([k,a])=>a.attempts||a.uses||a.healed||a.absorbed).sort((a,b)=>b[1].damage-a[1].damage);
      return '<section class="meter-group meter-'+(v==='a'?'old':'new')+'"><div class="meter-group-head"><div><strong>'+names[v]+'</strong><small> '+(p.archetype==='physical'?'Воин':'Маг')+' · '+fmt(elapsed,1)+' с</small></div><b>'+fmt(rate(p.damage))+' DPS</b></div><div class="meter-total">Всего урона <strong>'+fmt(p.damage)+'</strong></div><div class="meter-columns"><span>Умение / доля</span><span>Урон</span><span>DPS</span></div>'+rows.map(([k,a])=>{
-       const skill=E.skillFor(p,k),share=ratio(a.damage);
-       return '<div class="meter-row" title="Попаданий: '+a.hits+' · Промахов: '+a.misses+' · Критов: '+a.crits+'"><i class="meter-fill" style="width:'+share+'%"></i><div class="meter-skill"><strong>'+(window.SkillIcons?window.SkillIcons.meter(p,k,skill.icon):skill.icon+' ')+skill.name+'</strong><small>'+fmt(share,1)+'% · '+a.hits+' поп.</small></div><b>'+fmt(a.damage)+'</b><span>'+fmt(rate(a.damage))+'</span></div>';
+       const skill=k==='blood'?{name:'Кровожадность',icon:'✚'}:E.skillFor(p,k),share=ratio(a.damage);
+       return '<div class="meter-row" title="Попаданий: '+a.hits+' · Промахов: '+a.misses+' · Критов: '+a.crits+'"><i class="meter-fill" style="width:'+share+'%"></i><div class="meter-skill"><strong>'+(window.SkillIcons&&E.skills[k]?window.SkillIcons.meter(p,k,skill.icon):skill.icon+' ')+skill.name+'</strong><small>'+fmt(share,1)+'% · '+a.hits+' поп. · '+a.misses+' пром. · '+a.crits+' крит. · '+(a.uses||0)+' прим.'+(a.healed?' · Лечение '+fmt(a.healed):'')+(a.absorbed?' · Поглощено '+fmt(a.absorbed):'')+'</small></div><b>'+fmt(a.damage)+'</b><span>'+fmt(rate(a.damage))+'</span></div>';
      }).join('')+'</section>';
    }).join('');
  }
@@ -65,7 +65,7 @@
  $('distance-info').textContent=d<=space.melee?'Ближний бой':d<=space.charge?'Доступен разбег воина':d<=space.magic?'Вне разбега · маг может атаковать':'Вне радиуса атак обоих';
  for(const v of vs){const p=state.players[v];$('distance-motion-'+v).textContent=(p.archetype==='physical'?'Воин':'Маг')+' '+v.toUpperCase()+' · '+(p.motion<0?'сближается':p.motion>0?'отходит':'стоит');}
  }
- function render(){renderDistance();$('talent-guide').hidden=!state.talents;$('clock').textContent=fmt(state.t,1)+' с';$('play').textContent=state.done?'Новый бой':timer!==null?'Пауза':started?'Продолжить':'Начать бой';vs.forEach(renderHero);renderResults();renderMeter();}
+ function render(){renderDistance();$('talent-guide').hidden=!state.talents;$('clock').textContent=fmt(state.t,1)+' с';$('play').textContent=state.done?'Новый бой':timer!==null?'Пауза':started?'Продолжить':'Начать бой';vs.forEach(renderHero);vs.forEach((v,i)=>window.CombatFloat.render($(v),state.players[v],E,i===0));renderResults();renderMeter();}
  vs.forEach(syncStats);document.querySelectorAll('[data-stat]').forEach(el=>el.addEventListener('input',()=>{const v=el.dataset.v;points[v]=E.adjust(points[v],el.dataset.stat,Number(el.value));syncStats(v);reset();}));
  document.querySelectorAll('select[data-config],input[type=number][data-config]').forEach(el=>el.addEventListener('change',()=>{if(el.id==='seed')el.value=config().seed;if(el.id==='start-distance')el.value=config().distance;for(const v of vs)if(el.id===v+'archetype'){saved[v][selected[v]]={...points[v]};selected[v]=el.value;points[v]=saved[v][selected[v]]?{...saved[v][selected[v]]}:E.preset(era,selected[v]);syncStats(v);}reset();}));
  document.querySelectorAll('.skill').forEach(button=>button.addEventListener('click',()=>{if(state.done)return;start();const p=state.players[button.dataset.v],k=button.dataset.k;p.auto=false;$(p.slot+'auto').checked=false;if(!E.use(state,p,k))p.queued=p.queued===k?null:k;render();}));
