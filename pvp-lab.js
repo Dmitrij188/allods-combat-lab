@@ -2,7 +2,7 @@
 window.PvpLab = (function makeEngine(){
  const BUDGET=1000,DT=.1,LIMIT=240,cl=(n,a,b)=>Math.max(a,Math.min(b,n)),sum=o=>Object.values(o).reduce((a,b)=>a+b,0),round=n=>Math.round(n*10)/10;
  const defs={
- old:{str:['Сила',100,'Физический урон'],mind:['Разум',100,'Магический урон и лечение'],agi:['Ловкость',90,'Физическое попадание'],intu:['Интуиция',90,'Магическое попадание'],prec:['Точность',80,'Преодоление брони'],spirit:['Дух',80,'Преодоление сопротивлений'],luck:['Удача',100,'Крит и скользящий удар'],inst:['Инстинкт',70,'Противодействие криту'],evade:['Проворство',70,'Уклонение от физической атаки'],hp:['Выносливость',90,'Запас здоровья'],mana:['Мудрость',80,'Мана и регенерация'],will:['Воля',25,'Сокращение контроля'],control:['Упорство',25,'Длительность контроля']},
+ old:{str:['Сила',100,'Физический урон'],mind:['Разум',100,'Магический урон и лечение'],agi:['Ловкость',90,'Физическое попадание'],intu:['Интуиция',90,'Уменьшает долю отражённого магического урона'],prec:['Точность',80,'Преодоление брони'],spirit:['Дух',80,'Противодействует Проворству при расчёте магического урона'],luck:['Удача',100,'Крит и скользящий удар'],inst:['Инстинкт',70,'Противодействие криту'],evade:['Проворство',70,'Уклонение от физических атак и снижение магического урона'],hp:['Выносливость',90,'Запас здоровья'],mana:['Мудрость',80,'Мана и регенерация'],will:['Воля',25,'Сокращение контроля'],control:['Упорство',25,'Длительность контроля']},
  new:{master:['Мастерство',160,'Постоянный урон и лечение'],resolve:['Решимость',140,'Усиление по мере боевой активности'],brut:['Беспощадность',140,'Усиление по мере потери HP цели'],luck:['Удача',100,'Вероятность крита'],dom:['Господство',80,'Условный бонус профильных атак'],stamina:['Стойкость',100,'Дополнительное здоровье'],inst:['Инстинкт',70,'Снижение критического урона'],caution:['Осторожность',70,'Защита при низком HP'],vital:['Живучесть',50,'Входящее лечение'],blood:['Кровожадность',30,'Самоисцеление от урона'],will:['Воля',30,'Сокращение контроля'],control:['Упорство',30,'Длительность контроля']}
  };
  // exact integer apportionment, including zero-weight distributions
@@ -85,11 +85,14 @@ window.PvpLab = (function makeEngine(){
  function active(s,p){return !s.done&&p.hp>0&&target(s,p).hp>0;}
  function log(s,p,msg){p.last=msg;p.log.unshift([s.t,msg]);if(p.log.length>60)p.log.pop();}
  function heal(s,p,n,life=false){const q=p.p;const scale=p.v==='old'?.6+.004*(p.archetype==='physical'?q.str:q.mind):life?1+.00362*q.vital:(1+.002725*q.master)*(1+.00362*q.vital)*(1+.0054*q.resolve*p.resolve);const amt=Math.min(p.maxHp-p.hp,Math.max(0,n*scale));p.hp+=amt;p.healed+=amt;return amt;}
- function dodgeChance(p,b){if(p.v!=='old')return 0;const physical=p.archetype==='physical';return cl(.10+((physical?b.p.evade*.5:50)-(physical?p.p.agi:p.p.intu)*.5)/100,0,.7);}
+ // Model approximation, not the recovered server formula from 4.0.
+ function magicReduction(spirit,evade){return cl(.20+(evade-spirit)/400,0,.8);}
+ function magicReflection(intu,resist=50){return cl(.10+(resist-intu*.5)/100,0,.7);}
+ function dodgeChance(p,b){return p.v==='old'&&p.archetype==='physical'?cl(.10+(b.p.evade*.5-p.p.agi*.5)/100,0,.7):0;}
  function hit(s,p,k,base){if(!active(s,p))return;const b=target(s,p),q=p.p,d=b.p,t=s.t,a=p.skillDamage[k];a.attempts++;p.events++;if(k!=='dot'&&b.mirrors>0&&b.shieldUntil>t){b.mirrors--;b.mirrorDodges++;p.misses++;a.misses++;log(s,p,skillFor(p,k).name+' · отражение');log(s,b,'Отражения · осталось '+b.mirrors);return;}let n=base*(.9+.2*p.rng()),result='';const isHeavy=k==='heavy'||k==='instant'||k==='channel';
    if(p.v==='old'){const physical=p.archetype==='physical',power=physical?q.str:q.mind,pen=(physical?q.prec:q.spirit)*.5,crit=cl(.20+(q.luck*.5-d.inst*.5)/100,0,.8),glance=cl(.20-(q.luck*.5-d.inst*.5)/100,0,1-crit);
-     if(p.rng()<dodgeChance(p,b)){p.misses++;a.misses++;log(s,p,skillFor(p,k).name+' · '+(physical?'уклонение цели':'отражение'));log(s,b,physical?'Уклонение':'Отражение');return;}
-     n*=(.6+.004*power)*(1-cl(.20+(50-pen)/200,0,.8));const r=p.rng();if(r<crit){n*=2;p.crits++;a.crits++;result=' · крит';}else if(r<crit+glance){n*=.5;result=' · скользящий';}
+     if(physical&&p.rng()<dodgeChance(p,b)){p.misses++;a.misses++;log(s,p,skillFor(p,k).name+' · уклонение цели');log(s,b,'Уклонение');return;}
+     n*=(.6+.004*power)*(physical?1-cl(.20+(50-pen)/200,0,.8):(1-magicReduction(q.spirit,d.evade))*(1-magicReflection(q.intu)));if(!physical&&magicReflection(q.intu)>0)result+=' · частичное отражение '+Math.round(magicReflection(q.intu)*100)+'%';const r=p.rng();if(r<crit){n*=2;p.crits++;a.crits++;result+=' · крит';}else if(r<crit+glance){n*=.5;result+=' · скользящий';}
    }else{n*=(1+.002725*q.master)*(1+.0054*q.resolve*p.resolve)*(1+.0039*q.brut*(1-b.hp/b.maxHp))*(1+(isHeavy?.0015*q.dom:0))/1.436*.8;if(b.hp/b.maxHp<.4)n*=1-cl(d.caution*.003213,0,.8);if(p.rng()<cl(.0022*q.luck,0,.8)){n*=1+.5*(1-cl(d.inst*.002625,0,2/3));p.crits++;a.crits++;result=' · крит';}p.resolve=cl(p.resolve+.12,0,1);b.resolve=cl(b.resolve+.15,0,1);}
    if(p.buff>t)n*=1.3;if(k==='heavy'&&b.weakUntil[p.archetype]>t)n*=1.25;if(b.guard>t)n*=.4;if(b.shieldUntil>t&&b.shield>0){const absorb=Math.min(n,b.shield);b.shield-=absorb;b.absorbed+=absorb;n-=absorb;}
    const amt=Math.min(b.hp,Math.max(0,n));b.hp-=amt;b.taken+=amt;p.damage+=amt;a.damage+=amt;a.hits++;p.hits.push([t,amt]);p.hits=p.hits.filter(x=>x[0]>t-5);p.burst=Math.max(p.burst,p.hits.reduce((acc,x)=>acc+x[1],0));
@@ -124,5 +127,5 @@ window.PvpLab = (function makeEngine(){
    if(t>=LIMIT||sides.some(k=>s.players[k].hp<=0)){s.done=true;s.winner=s.players.a.hp<=0?'b':s.players.b.hp<=0?'a':null;for(const p of Object.values(s.players))p.end=t;}
    if(Math.round(t*10)%10===0||s.done)s.history.push([t,s.players.a.hp,s.players.b.hp]);
  }
- return {defs,skills,preset,adjust,create,step,use,available,active,statGroup,resourceCost,skillFor,dodgeChance,talents,talentRules,talentRuleFor,stackCount,talentFactor,SPACE,rangeFor,inRange,walkTime,BUDGET,DT,LIMIT,sum};
+ return {defs,skills,preset,adjust,create,step,use,available,active,statGroup,resourceCost,skillFor,dodgeChance,magicReduction,magicReflection,talents,talentRules,talentRuleFor,stackCount,talentFactor,SPACE,rangeFor,inRange,walkTime,BUDGET,DT,LIMIT,sum};
 })();
