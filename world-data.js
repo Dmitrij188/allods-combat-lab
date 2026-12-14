@@ -22,6 +22,7 @@ const items={
  mantle:{name:'Мантия лесного хранителя',slot:'body',price:160,level:3,rarity:'rare',stats:{hp:42,mana:24,inst:18}},
  greaves:{name:'Сапоги из болотной кожи',slot:'feet',price:100,level:2,rarity:'rare',stats:{evade:30,hp:14}},
  crystal:{name:'Астральный перстень',slot:'ring',price:240,level:4,rarity:'epic',stats:{luck:45,will:18,hp:25}},
+ herb:{name:'Луговая трава',price:3,rarity:'common'},
  trophy:{name:'Клык вожака',price:12,rarity:'common'},hide:{name:'Волчья шкура',price:8,rarity:'common'},
  scale:{name:'Чешуя гидры',price:35,rarity:'rare'},ore:{name:'Речная руда',price:12,rarity:'common'},
  potion:{name:'Лечебное зелье',price:18,rarity:'common',consumable:true}
@@ -43,8 +44,12 @@ const npcs=[
 {id:'trader',name:'Купчиха Зоя',type:'shop',x:29,y:21,stock:['potion','greaves','crystal','ring']},
 {id:'healer',name:'Лекарь',type:'heal',x:6,y:22},
 {id:'cityheal',name:'Городской лекарь',type:'heal',x:10,y:9},
-{id:'eastheal',name:'Травница',type:'heal',x:31,y:21}
+{id:'eastheal',name:'Травница',type:'heal',x:31,y:21},
+{id:'herbalist',name:'Алхимик Ива',type:'quest',x:8,y:23,quest:'herbs'},
+{id:'courier',name:'Посыльный Тим',type:'quest',x:12,y:9,quest:'delivery'},
+{id:'recipient',name:'Почтмейстер Рада',type:'delivery',x:30,y:22}
 ];
+const nodes=[{id:'herb1',name:'Луговая трава',type:'gather',x:4,y:23},{id:'herb2',name:'Луговая трава',type:'gather',x:13,y:19},{id:'herb3',name:'Луговая трава',type:'gather',x:15,y:25},{id:'herb4',name:'Луговая трава',type:'gather',x:10,y:14}];
 const enemies=[
 {id:'wolf1',name:'Серый волк',kind:'wolf',x:4,y:17,level:1,hp:21000,power:2800,interval:5,xp:45,gold:12,loot:['hide']},
 {id:'wolf2',name:'Серый волк',kind:'wolf',x:10,y:16,level:1,hp:23000,power:3200,interval:5,xp:45,gold:12,loot:['hide']},
@@ -63,6 +68,8 @@ const enemies=[
 const quests={
  wolves:{name:'Волчьи тропы',text:'Защити пастбища Сосновки. Победи трёх волков.',kind:'wolf',count:3,xp:110,gold:45,item:'boots'},
  bandits:{name:'Дорога к столице',text:'Устрани двух разбойников у Белокаменя.',kind:'bandit',count:2,xp:160,gold:70,item:'ring'},
+ herbs:{name:'Зелёная аптека',text:'Собери три пучка луговой травы и принеси алхимику.',gather:'herb',count:3,xp:80,gold:25,item:'potion'},
+ delivery:{name:'Весть за реку',text:'Доставь письмо почтмейстеру Раде в Береговой, перейдя реку по мосту.',delivery:'recipient',count:1,xp:120,gold:45,item:'potion'},
  hydra:{name:'Угроза на берегу',text:'Одолей Трёхглавую гидру в Туманной топи.',target:'hydra',count:1,xp:250,gold:120,item:'crystal'}
 };
 const river=y=>20+Math.round(Math.sin(y*.29)*2),bridge=y=>y===12||y===22;
@@ -83,5 +90,5 @@ function pathfind(from,to){
  const x=k%W,y=Math.floor(k/W);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,n=key(nx,ny);if(passable(nx,ny)&&!prev.has(n)){prev.set(n,k);queue.push(n);}}}
  return [];
 }
-return {W,H,heroes,items,places,npcs,enemies,quests,terrain,passable,pathfind};
+return {W,H,heroes,items,places,npcs,nodes,enemies,quests,terrain,passable,pathfind};
 })();
