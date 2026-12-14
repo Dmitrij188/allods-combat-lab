@@ -67,7 +67,7 @@ window.CombatBatch = (function(){
         if(typeof Worker!=='undefined'){
           try{
             result=await new Promise((resolve,reject)=>{
-              worker=new Worker('combat-batch-worker.js?v=0.54');
+              worker=new Worker('combat-batch-worker.js?v=0.54.1');
               worker.onmessage=e=>{const m=e.data;if(m.type==='progress')report(m.result);else if(m.type==='done')resolve(m.result);else if(m.type==='error')reject(Error(m.message));};
               worker.onerror=e=>reject(Error(e.message||'Web Worker недоступен'));
               worker.postMessage({type:'start',base,slots,pvp,n});
