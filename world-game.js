@@ -35,11 +35,13 @@ function equip(g,id){
 }
 function unequip(g,slot){const id=g.gear[slot];if(!id)return false;add(g,id);delete g.gear[slot];return true;}
 function buy(g,id){const i=D.items[id];if(!i||g.gold<i.price)return false;g.gold-=i.price;add(g,id);log(g,'Куплено: '+i.name);return true;}
-function sell(g,id){const i=D.items[id];if(!i||!remove(g,id))return false;g.gold+=Math.max(1,Math.floor(i.price*.5));log(g,'Продано: '+i.name);return true;}
+function sell(g,id){const i=D.items[id];if(!i||!remove(g,id))return false;g.gold+=Math.max(1,Math.floor(i.price*.5));for(const [qid,s] of Object.entries(g.quests)){const q=D.quests[qid];if(!s.done&&q.gather===id)s.progress=Math.min(q.count,g.inventory[id]||0);}log(g,'Продано: '+i.name);return true;}
 function potion(g){if(g.hp>=1||!remove(g,'potion'))return false;g.hp=Math.min(1,g.hp+.35);log(g,'Восстановлено здоровье.');return true;}
 function heal(g){const fee=8;if(g.gold<fee)return false;g.gold-=fee;g.hp=1;g.mana=1;log(g,'Лекарь восстановил здоровье и ресурс.');return true;}
-function accept(g,id){if(!D.quests[id]||g.quests[id])return false;g.quests[id]={progress:0,done:false};log(g,'Получено задание: '+D.quests[id].name);return true;}
-function turnIn(g,id){const q=D.quests[id],s=g.quests[id];if(!q||!s||s.done||s.progress<q.count)return false;s.done=true;g.gold+=q.gold;xp(g,q.xp);if(q.item)add(g,q.item);log(g,'Задание выполнено: '+q.name);return true;}
+function accept(g,id){if(!D.quests[id]||g.quests[id])return false;g.quests[id]={progress:D.quests[id].gather?Math.min(D.quests[id].count,g.inventory[D.quests[id].gather]||0):0,done:false};log(g,'Получено задание: '+D.quests[id].name);return true;}
+function turnIn(g,id){const q=D.quests[id],s=g.quests[id];if(!q||!s||s.done||s.progress<q.count)return false;if(q.gather&&!remove(g,q.gather,q.count))return false;s.done=true;g.gold+=q.gold;xp(g,q.xp);if(q.item)add(g,q.item);log(g,'Задание выполнено: '+q.name);return true;}
+function gather(g,o){if(o.type!=='gather'||!alive(g,o))return false;add(g,'herb');g.respawn[o.id]=Date.now()+45000;for(const [id,s] of Object.entries(g.quests)){const q=D.quests[id];if(!s.done&&q.gather==='herb')s.progress=Math.min(q.count,g.inventory.herb||0);}log(g,'Собрана луговая трава.');return true;}
+function deliver(g,o){const s=g.quests.delivery;if(!s||s.done||o.id!==D.quests.delivery.delivery)return false;s.progress=1;return turnIn(g,'delivery');}
 function award(g,e){g.kills[e.id]=(g.kills[e.id]||0)+1;g.gold+=e.gold;for(const item of e.loot||[])add(g,item);xp(g,e.xp);for(const [id,s] of Object.entries(g.quests)){const q=D.quests[id];if(!s.done&&(q.target===e.id||q.kind===e.kind))s.progress=Math.min(q.count,s.progress+1);}g.respawn[e.id]=Date.now()+(e.kind==='boss'?120000:30000);log(g,'Победа над '+e.name+' · +'+e.xp+' опыта, +'+e.gold+' золота.');}
 function alive(g,e){return !g.respawn[e.id]||g.respawn[e.id]<=Date.now();}
 function save(g){try{localStorage.setItem(storage,JSON.stringify(g));return true;}catch{return false;}}
@@ -67,5 +69,5 @@ function finish(g,c){if(c.settled||!c.s.done)return null;c.settled=true;g.battle
  if(win)award(g,c.e);else if(c.p.hp<=0){g.x=7;g.y=21;g.hp=1;g.mana=1;g.gold=Math.max(0,g.gold-Math.min(g.gold,10));log(g,'Поражение. Ты вернулся в Сосновку, потеряв до 10 золота.');}else log(g,'Бой завершён без победителя.');
  save(g);return win?'win':c.p.hp<=0?'loss':'draw';
 }
-return {slots,slotNames,maxLevel,required,newGame,hero,stats,maxHP,maxMana,xp,equip,unequip,buy,sell,potion,heal,accept,turnIn,award,alive,save,load,clear,combat,finish,log};
+return {slots,slotNames,maxLevel,required,newGame,hero,stats,maxHP,maxMana,xp,equip,unequip,buy,sell,potion,heal,accept,turnIn,gather,deliver,award,alive,save,load,clear,combat,finish,log};
 })();
