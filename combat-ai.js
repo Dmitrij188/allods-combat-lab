@@ -83,7 +83,7 @@ function value(s,f,p){
  if(q.hp<=0)return -1200+(b.hp-r.hp)/b.maxHp*100;
  if(r.hp<=0)return 1200+q.hp/q.maxHp*100-(t-s.t)*3;
  const dh=(q.hp-p.hp)/p.maxHp,da=(b.hp-r.hp)/b.maxHp;
- let score=da*(pvp?100:180)+dh*(pvp?112:120);
+ let score=pvp?da*100+dh*112:(b.hp-r.hp)/p.maxHp*70+dh*120;
  if(q.hp/q.maxHp<.3)score-=Math.pow(.3-q.hp/q.maxHp,2)*160;
  score+=(q.mana-p.mana)/p.maxMana*(p.v==='old'?7:9);
  score+=Math.max(0,q.buff-t)*.65+Math.max(0,(r.weakUntil?.[q.archetype]||0)-t)*.35;
