@@ -4,7 +4,7 @@ window.CombatAI=(function(){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const attacks=['weak','heavy','instant','dot','channel'];
-const keys=['instant','heavy','channel','weak','icebolt','lightningbolt','dot','control','mobility','guard','shield','heal','cleanse','dispel','restore','buff','debuff'];
+const keys=['harmony','instant','heavy','channel','weak','icebolt','lightningbolt','dot','control','mobility','guard','shield','heal','cleanse','dispel','restore','buff','debuff'];
 const isPvp=s=>!!s.players.a;
 const enemy=(s,p)=>isPvp(s)?s.players[p.slot==='a'?'b':'a']:s.bosses[p.v];
 const keyOf=p=>p.slot||p.v;
@@ -58,11 +58,12 @@ function rank(s,p,k,api){
  case'shield':return p.shieldUntil>t&&(p.mirrors||p.shield>0)?-100:threatened?28+52*danger:hp<.35?25:0;
  case'cleanse':return p.stunned>t?120:(p.dot||p.burn>t)?25+40*(1-hp):-100;
  case'dispel':return 52+(imminent?15:0);
+ case'harmony':return 110;
  case'restore':return res<.25?85:res<.55?40:res<.75?8:-100;
  case'control':return pvp?(b.cast?(['heal','restore','heavy','channel'].includes(b.cast.k)?95:60):p.archetype==='magic'&&b.archetype==='physical'&&s.distance<10?55:30)+(hp<.35?15:0):-100;
  case'mobility':return !pvp?-100:p.archetype==='physical'?(api.walkTime(s,p)>api.SPACE.walkThreshold?80:8):b.archetype==='physical'&&s.distance<12?85:b.archetype==='physical'&&s.distance<20&&(b.cd.mobility||0)<=t?50:0;
  case'buff':return p.buff>t? -100:guard?4:32+((p.cd.instant||0)<=t+2*p.gcd?15:0);
- case'debuff':return mark>t+p.gcd+a.cast?-100:(p.cd.heavy||0)<=t+2*p.gcd?40:18;
+ case'debuff':return window.CombatResources.oldMage(p)&&p.classResource.elements.fire<2?-100:mark>t+p.gcd+a.cast?-100:(p.cd.heavy||0)<=t+2*p.gcd?40:18;
  case'dot':return (pvp?b.dot:s.bosses[p.v].dots[p.v])? -80:35+(mirrors?15:0);
  default:{
  let n=a.base*(k==='channel'?3:1)*(api.talentFactor?api.talentFactor(p,k,t):1);
@@ -71,7 +72,7 @@ function rank(s,p,k,api){
  if(guard)n*=.4;
  if(mirrors)n*=k==='channel'?.3: k==='weak'?.8:.08;
  const gen=p.v==='new'?(a.gen||0):0;
- let score=n/Math.max(a.cast,p.gcd)*.004+gen*(res<.8?22:4)+(a.advGain||0)*.45;if(a.elementCost&&p.classResource.next-t<4)score+=12;
+ let score=n/Math.max(a.cast,p.gcd)*.004+gen*(res<.8?22:4)+(a.advGain||0)*.45;if(a.elementCost){const r=p.classResource,stock=r.elements[a.element];score+=6+(stock>=4?12:0)+(r.next-t<5?16:0);}
  if(n>=b.hp*.85)score+=50;
  if(p.v==='new'&&k!=='instant'&&cost>0&&(p.cd.instant||0)<=t+2*p.gcd&&p.mana-cost<4)score-=20;
  return score;
