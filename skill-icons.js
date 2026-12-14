@@ -33,7 +33,7 @@ window.SkillIcons=(function(){
     "restore": "WarriorInnerRage"
   }
 };
- const oldMagic={heavy:'MageFireArrow',icebolt:'MageIceArrow',lightningbolt:'MageLightningArrow',channel:'MageLightningArrow'};
+ const oldMagic={weak:'MageFireArrow',heavy:'FireBolt',icebolt:'MageIceArrow',lightningbolt:'MageLightningArrow',channel:'MageLightningArrow'};
  const path=(p,k)=>{const stem=(p.v==='old'&&p.archetype==='magic'?oldMagic[k]:null)||map[p.archetype]?.[k];return stem?'./'+stem+'.(UITexture).png':null;};
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function markup(p,k,fallback){const src=path(p,k);return src?'<img class="skill-texture" src="'+esc(src)+'" alt="" width="32" height="32" decoding="async" draggable="false"><span class="skill-icon-fallback" aria-hidden="true">'+esc(fallback)+'</span>':esc(fallback);}
