@@ -22,6 +22,8 @@ function describe(p,k,a,pvp){
  case 'freecast':desc='Маг черпает силу из тёмных источников, обретая на 12 сек. возможность применять любые заклинания на ходу и увеличивая скорость передвижения на 15% (в PvP). По окончании эффекта текущий каст прерывается, если маг продолжает двигаться. Умение не защищает от контроля.';break;
  case 'restore':desc=(phys?'Воин восполняет боевые силы':'Маг восстанавливает запас магической энергии')+', восстанавливая '+(p.v==='new'?'3 классовых заряда.':phys?'35 ед. энергии (35% максимального запаса).':'35% максимальной маны.');break;
  }
+ if(window.CombatResources.oldMage(p)&&['weak','icebolt','lightningbolt','heavy','instant','channel','dot','debuff'].includes(k))return {desc:a.desc+window.CombatResources.describe(a)};
+ desc+=window.CombatResources.describe(a);
  if(p.v==='new'&&a.gen)desc+=' Применение умения даёт '+a.gen+' классовый заряд.';
  if(p.talents){const pos=[a.desc.indexOf(' Веха:'),a.desc.indexOf(' Создаёт стаки:')].filter(x=>x>=0);if(pos.length)desc+=a.desc.slice(Math.min(...pos));}
  return {desc};
