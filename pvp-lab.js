@@ -85,7 +85,7 @@ window.PvpLab = (function makeEngine(){
  function setMotion(s,p,dir){if(dir&&p.stunned>s.t)return false;if(p.motion===dir)return true;p.motion=dir;p.moving=dir!==0;if(dir){p.moves++;if(p.v==='old'&&p.archetype==='magic'&&p.freecastUntil<=s.t&&p.cast){interrupt(p);p.cancelledCasts++;log(s,p,'Каст отменён движением');}log(s,p,dir<0?'Сближение':'Отход');}return true;}
  function target(s,p){return s.players[other(p.slot)];}
  function active(s,p){return !s.done&&p.hp>0&&target(s,p).hp>0;}
- function visual(s,p,k,msg,kind='effect',source=p){if(!s.visual||!p.visualEvents)return;p.visualEvents.push({id:++p.visualSeq,k,msg,kind,archetype:source.archetype});if(p.visualEvents.length>256)p.visualEvents.shift();}
+ function visual(s,p,k,msg,kind='effect',source=p){if(!s.visual||!p.visualEvents||source===p)return;p.visualEvents.push({id:++p.visualSeq,k,msg,kind,archetype:source.archetype});if(p.visualEvents.length>256)p.visualEvents.shift();}
  function log(s,p,msg){p.last=msg;p.log.unshift([s.t,msg]);if(p.log.length>60)p.log.pop();}
  function heal(s,p,n,life=false){const q=p.p;const scale=p.v==='old'?.6+.004*(p.archetype==='physical'?q.str:q.mind):life?1+.00362*q.vital:(1+.002725*q.master)*(1+.00362*q.vital)*(1+.0054*q.resolve*p.resolve);const amt=Math.min(p.maxHp-p.hp,Math.max(0,n*scale));p.hp+=amt;p.healed+=amt;if(amt>0){const key=life?'blood':'heal';const row=p.skillDamage[key]||(p.skillDamage[key]={damage:0,attempts:0,hits:0,misses:0,crits:0,uses:0,absorbed:0,healed:0});row.healed+=amt;visual(s,p,key,'+'+Math.round(amt).toLocaleString('ru-RU'),'heal');}return amt;}
  // Model approximation, not the recovered server formula from 4.0.
