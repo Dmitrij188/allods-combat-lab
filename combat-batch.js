@@ -1,11 +1,11 @@
 /* Batch simulations use the same engine as the interactive arena. */
 window.CombatBatch = (function(){
   function mount({engine,config,slots,names,pvp}){
-    const panel=document.createElement('section');
+    const panel=document.createElement('details');
     panel.className='panel result';
     panel.style.margin='12px 0';
-    panel.innerHTML='<h3>Серия боёв</h3><div class="toolbar"><label>Количество <select data-count><option>50</option><option>100</option><option>1000</option></select></label><button type="button" class="primary" data-run>Запустить серию</button><button type="button" data-stop disabled>Остановить</button></div><p>Автобой без анимации. Настройки фиксируются при запуске, для каждого прогона используется новый seed. '+(pvp?'Один прогон — одна дуэль.':'Один прогон — один сравнительный сценарий в выбранном режиме босса.')+'</p><progress data-progress value="0" max="1" style="width:100%"></progress><p data-status role="status" aria-live="polite">Готово к запуску.</p><div data-output style="overflow-x:auto"></div>';
-    document.getElementById('battle').after(panel);
+    panel.innerHTML='<summary style="font-size:14px;font-weight:650">Серия боёв · пакетная симуляция</summary><div class="toolbar"><label>Количество <select data-count><option>50</option><option>100</option><option>1000</option></select></label><button type="button" class="primary" data-run>Запустить серию</button><button type="button" data-stop disabled>Остановить</button></div><p>Автобой без анимации. Настройки фиксируются при запуске, для каждого прогона используется новый seed. '+(pvp?'Один прогон — одна дуэль.':'Один прогон — один сравнительный сценарий в выбранном режиме босса.')+'</p><progress data-progress value="0" max="1" style="width:100%"></progress><p data-status role="status" aria-live="polite">Готово к запуску.</p><div data-output style="overflow-x:auto"></div>';
+    const main=document.querySelector('main');main.append(panel);
     const q=s=>panel.querySelector(s),run=q('[data-run]'),stop=q('[data-stop]'),count=q('[data-count]'),progress=q('[data-progress]'),status=q('[data-status]'),output=q('[data-output]');
     const fmt=(n,d=0)=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:d});
     const empty=()=>({wins:0,losses:0,timeouts:0,damage:0,dps:0,taken:0,healed:0,apm:0,seconds:0,winSeconds:0,hp:0,minDps:Infinity,maxDps:0});
