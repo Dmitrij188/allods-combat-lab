@@ -58,10 +58,32 @@
  $('meter-filter').addEventListener('change',renderMeter);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dps-meter').hidden){toggleMeter(false);$('meter-toggle').focus();}});
 
+ let distanceState=null,axisA=0,axisB=0,lastDistance=0,axisRange=10,lastTime=0;
  function renderDistance(){const d=state.distance,space=E.SPACE;
+ if(distanceState!==state){distanceState=state;axisA=-d/2;axisB=d/2;lastDistance=d;axisRange=10;lastTime=state.t;}
+ else if(state.t!==lastTime||d!==lastDistance){
+ const delta=d-lastDistance,pa=state.players.a,pb=state.players.b;
+ const ma=pa.stunned>state.t?0:pa.motion,mb=pb.stunned>state.t?0:pb.motion;
+ const total=Math.abs(ma)+Math.abs(mb);
+ const weight=total?Math.abs(ma)/total:.5;
+ axisA-=delta*weight;axisB=axisA+d;lastDistance=d;lastTime=state.t;
+ }
+ const extent=Math.max(Math.abs(axisA),Math.abs(axisB));
+ const required=extent*1.25;
+ if(required>axisRange)axisRange=Math.max(10,Math.ceil(required/5)*5);
+ else if(required<axisRange*.55)axisRange=Math.max(10,Math.ceil(required/5)*5);
+ const pos=x=>50+50*x/axisRange;
+ const xa=pos(axisA),xb=pos(axisB);
+ const track=$('distance-fill').parentElement;
+ track.querySelectorAll('.distance-tick').forEach(el=>el.remove());
+ for(const n of [-axisRange,-axisRange/2,0,axisRange/2,axisRange]){
+ const tick=document.createElement('span');tick.className='distance-tick';tick.style.left=pos(n)+'%';tick.textContent=fmt(n,1)+' м';track.append(tick);
+ }
+ $('distance-a').style.left=xa+'%';$('distance-b').style.left=xb+'%';
+ $('distance-fill').style.left=xa+'%';$('distance-fill').style.width=(xb-xa)+'%';
  $('distance-value').textContent=fmt(d,1)+' м';
- $('distance-fill').style.width=(100*d/space.max)+'%';
- $('distance-b').style.left=(100*d/space.max)+'%';
+
+
  $('distance-info').textContent=d<=space.melee?'Ближний бой':d<=space.charge?'Доступен разбег воина':d<=space.magic?'Вне разбега · маг может атаковать':'Вне радиуса атак обоих';
  for(const v of vs){const p=state.players[v];$('distance-motion-'+v).textContent=(p.archetype==='physical'?'Воин':'Маг')+' '+v.toUpperCase()+' · '+(p.motion<0?'сближается':p.motion>0?'отходит':'стоит');}
  }
