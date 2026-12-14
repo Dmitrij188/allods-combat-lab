@@ -26,5 +26,16 @@ function short(a){return a.advGain?'+'+a.advGain+' БП':a.advCost?'−'+a.advCo
 function describe(a){return a.advGain?' Применение накапливает '+a.advGain+' ед. боевого преимущества.':a.advCost?' Требует и расходует '+a.advCost+' ед. боевого преимущества.':a.elementCost?' Требует и расходует '+a.elementCost+' ед. силы '+genitive[a.element]+'.':'';}
 function clone(r,seed){return !r?null:r.elements?{...r,elements:{...r.elements},seed:seed>>>0}:{...r};}
 function utility(p){const r=p.classResource;return !r?0:r.elements?Object.values(r.elements).reduce((n,x)=>n+x,0)*.8:r.adv*.06;}
-return {initial,tick,visible,decorate,can,apply,short,describe,clone,utility,oldMage,elements,labels};
+function render(el,p,t){
+ const r=p.classResource;el.hidden=!r;if(!r){el.replaceChildren();delete el.dataset.signature;return;}
+ const time=r.elements?Math.max(0,Math.ceil(r.next-t)):0;
+ const sig=r.elements?elements.map(e=>r.elements[e]).join(':')+':'+time:String(r.adv);
+ if(el.dataset.signature===sig)return;el.dataset.signature=sig;
+ if(r.elements){
+  el.innerHTML='<div class="element-strip">'+elements.map(e=>'<div class="element-meter '+e+'"><span>'+labels[e]+' <b>'+r.elements[e]+'/5</b></span><div class="element-pips">'+Array.from({length:5},(_,i)=>'<i'+(i<r.elements[e]?' class="filled"':'')+'></i>').join('')+'</div></div>').join('')+'</div><div class="cycle-label">Следующий стихийный цикл <b>'+time+' с</b></div>';
+ }else{
+  el.innerHTML='<div class="adv-label">Боевое преимущество <b>'+r.adv+'/100</b></div><div class="adv-track"><i style="width:'+r.adv+'%"></i></div>';
+ }
+}
+return {initial,tick,visible,decorate,can,apply,short,describe,clone,utility,oldMage,elements,labels,render};
 })();
