@@ -4,7 +4,7 @@ window.CombatAI=(function(){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const attacks=['weak','heavy','instant','dot','channel'];
-const keys=['instant','heavy','channel','weak','dot','control','mobility','guard','shield','heal','cleanse','dispel','restore','buff','debuff'];
+const keys=['instant','heavy','channel','weak','icebolt','lightningbolt','dot','control','mobility','guard','shield','heal','cleanse','dispel','restore','buff','debuff'];
 const isPvp=s=>!!s.players.a;
 const enemy=(s,p)=>isPvp(s)?s.players[p.slot==='a'?'b':'a']:s.bosses[p.v];
 const keyOf=p=>p.slot||p.v;
@@ -13,7 +13,7 @@ function clone(s,sample){
  const f={...s,forecast:true,visual:false,history:[],players:{}};
  for(const [k,p] of Object.entries(s.players)){
   const q={...p,cd:{...p.cd},cast:p.cast&&{...p.cast},dot:p.dot&&{...p.dot},weakUntil:p.weakUntil&&{...p.weakUntil},stacks:p.stacks&&Object.fromEntries(Object.entries(p.stacks).map(([k,v])=>[k,{...v}])),skillDamage:Object.fromEntries(Object.keys(p.skillDamage).map(k=>[k,{damage:0,attempts:0,hits:0,misses:0,crits:0,uses:0,absorbed:0,healed:0}])),log:[],hits:[],visualEvents:[],rng:rng((s.seed^Math.imul(Math.round(s.t*10)+1,2654435761)^Math.imul(sample+1,2246822519)^(k==='a'||k==='old'?11:7919))>>>0)};
-  f.players[k]=q;
+  q.classResource=window.CombatResources.clone(p.classResource,(s.seed^Math.imul(Math.round(s.t*10)+1,1597334677)^Math.imul(sample+1,2246822519)^(k==='a'||k==='old'?11:7919))>>>0);f.players[k]=q;
  }
  if(s.bosses){const copies=new Map();f.bosses={};for(const [k,b] of Object.entries(s.bosses)){if(!copies.has(b))copies.set(b,{...b,cast:b.cast&&{...b.cast},weakUntil:{...b.weakUntil},dots:Object.fromEntries(Object.entries(b.dots).map(([k,v])=>[k,{...v}])),log:[],visualEvents:[]});f.bosses[k]=copies.get(b);}}
  return f;
@@ -71,7 +71,7 @@ function rank(s,p,k,api){
  if(guard)n*=.4;
  if(mirrors)n*=k==='channel'?.3: k==='weak'?.8:.08;
  const gen=p.v==='new'?(a.gen||0):0;
- let score=n/Math.max(a.cast,p.gcd)*.004+gen*(res<.8?22:4);
+ let score=n/Math.max(a.cast,p.gcd)*.004+gen*(res<.8?22:4)+(a.advGain||0)*.45;if(a.elementCost&&p.classResource.next-t<4)score+=12;
  if(n>=b.hp*.85)score+=50;
  if(p.v==='new'&&k!=='instant'&&cost>0&&(p.cd.instant||0)<=t+2*p.gcd&&p.mana-cost<4)score-=20;
  return score;
@@ -85,7 +85,7 @@ function value(s,f,p){
  const dh=(q.hp-p.hp)/p.maxHp,da=(b.hp-r.hp)/b.maxHp;
  let score=pvp?da*100+dh*112:(b.hp-r.hp)/p.maxHp*70+dh*120;
  if(q.hp/q.maxHp<.3)score-=Math.pow(.3-q.hp/q.maxHp,2)*160;
- score+=(q.mana-p.mana)/p.maxMana*(p.v==='old'?7:9);
+ score+=(q.mana-p.mana)/p.maxMana*(p.v==='old'?7:9);score+=window.CombatResources.utility(q)-window.CombatResources.utility(p);
  score+=Math.max(0,q.buff-t)*.65+Math.max(0,(r.weakUntil?.[q.archetype]||0)-t)*.35;
  score+=Math.max(0,q.guard-t)*.65+(q.shieldUntil>t?(q.mirrors||0)*1.5+(q.shield||0)/q.maxHp*12:0);
  if(pvp){
