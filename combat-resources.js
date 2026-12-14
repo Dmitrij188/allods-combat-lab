@@ -14,16 +14,16 @@ const mage={
  debuff:{desc:'Маг ослабляет защиту цели на 8 сек., увеличивая урон «Огненного удара» на 25%.'}
 };
 const oldMage=p=>p.v==='old'&&p.archetype==='magic';
-function visible(p,k){return !['icebolt','lightningbolt'].includes(k)||oldMage(p);}
+function visible(p,k){return !['icebolt','lightningbolt','harmony'].includes(k)||oldMage(p);}
 function decorate(p,k,a){return p.v!=='old'?a:{...a,...(oldMage(p)?mage[k]:warrior[k])};}
 function random(r){r.seed=(Math.imul(r.seed,1664525)+1013904223)>>>0;return r.seed/4294967296;}
-function cycle(r){for(const e of elements){const n=r.elements[e]+1+Math.floor(random(r)*3);r.elements[e]=n>5?0:n;}}
+function cycle(r){for(const e of elements){const n=r.elements[e]+2+Math.floor(random(r)*2);r.elements[e]=n>5?0:n;}}
 function initial(v,archetype,seed){if(v!=='old')return null;if(archetype==='physical')return {adv:0};const r={elements:{fire:0,ice:0,lightning:0},next:30,seed:(seed^0x9e3779b9)>>>0};cycle(r);return r;}
 function tick(p,t,log){const r=p.classResource;if(!r?.elements)return;while(t+1e-7>=r.next){cycle(r);r.next+=30;if(log)log('Стихийный цикл · '+elements.map(e=>labels[e]+' '+r.elements[e]).join(' / '));}}
-function can(p,a){const r=p.classResource;if(!r)return true;return (!a.advCost||r.adv>=a.advCost)&&(!a.elementCost||r.elements?.[a.element]>=a.elementCost);}
-function apply(p,a){const r=p.classResource;if(!r)return;if(a.advCost)r.adv-=a.advCost;if(a.advGain)r.adv=Math.min(100,r.adv+a.advGain);if(a.elementCost)r.elements[a.element]-=a.elementCost;}
-function short(a){return a.advGain?'+'+a.advGain+' БП':a.advCost?'−'+a.advCost+' БП':a.elementCost?'−'+a.elementCost+' '+genitive[a.element]:'';}
-function describe(a){return a.advGain?' Применение накапливает '+a.advGain+' ед. боевого преимущества.':a.advCost?' Требует и расходует '+a.advCost+' ед. боевого преимущества.':a.elementCost?' Требует и расходует '+a.elementCost+' ед. силы '+genitive[a.element]+'.':'';}
+function can(p,a){const r=p.classResource;if(!r)return true;return (!a.advCost||r.adv>=a.advCost)&&(!a.elementCost||r.elements?.[a.element]>=a.elementCost)&&(!a.harmony||!!r.elements&&elements.every(e=>r.elements[e]<2));}
+function apply(p,a){const r=p.classResource;if(!r)return;if(a.advCost)r.adv-=a.advCost;if(a.advGain)r.adv=Math.min(100,r.adv+a.advGain);if(a.elementCost)r.elements[a.element]-=a.elementCost;if(a.harmony)for(const e of elements)r.elements[e]=5;}
+function short(a){return a.harmony?'До 5 каждой стихии':a.advGain?'+'+a.advGain+' БП':a.advCost?'−'+a.advCost+' БП':a.elementCost?'−'+a.elementCost+' '+genitive[a.element]:'';}
+function describe(a){return a.harmony?' Доступно, когда запас каждой из трёх стихий меньше 2.':a.advGain?' Применение накапливает '+a.advGain+' ед. боевого преимущества.':a.advCost?' Требует и расходует '+a.advCost+' ед. боевого преимущества.':a.elementCost?' Требует и расходует '+a.elementCost+' ед. силы '+genitive[a.element]+'.':'';}
 function clone(r,seed){return !r?null:r.elements?{...r,elements:{...r.elements},seed:seed>>>0}:{...r};}
 function utility(p){const r=p.classResource;return !r?0:r.elements?Object.values(r.elements).reduce((n,x)=>n+x,0)*.8:r.adv*.06;}
 function render(el,p,t){
