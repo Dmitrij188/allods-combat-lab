@@ -1,6 +1,6 @@
 /* Classic Web Worker: same engines and planner as the interactive page. */
 self.window=self;
-importScripts('combat-resources.js?v=0.54.1','combat-ai.js?v=0.54.1','pvp-lab.js?v=0.54.1','boss-lab.js?v=0.54.1','combat-batch.js?v=0.54.1');
+importScripts('combat-runes.js?v=0.55','combat-resources.js?v=0.55','combat-ai.js?v=0.55','pvp-lab.js?v=0.55','boss-lab.js?v=0.55','combat-batch.js?v=0.55');
 let stopped=false,running=false;
 self.onmessage=async e=>{
  const m=e.data;
