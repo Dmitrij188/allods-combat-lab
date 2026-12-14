@@ -43,7 +43,7 @@ function motion(s,p,api){
 function expectedHeal(p,a,api,t){
  const q=p.p;
  const factor=p.v==='old'?.6+.004*(p.archetype==='physical'?q.str:q.mind):(1+.002725*q.master)*(1+.00362*q.vital)*(1+.0054*q.resolve*p.resolve);
- return a.base*factor*p.runes.outgoing*(api.talentFactor?api.talentFactor(p,'heal',t):1);
+ return a.base*factor*(api.talentFactor?api.talentFactor(p,'heal',t):1);
 }
 function rank(s,p,k,api){
  const b=enemy(s,p),t=s.t,a=api.skillFor(p,k),pvp=isPvp(s),hp=p.hp/p.maxHp,eh=b.hp/b.maxHp;
@@ -66,7 +66,7 @@ function rank(s,p,k,api){
  case'debuff':return window.CombatResources.oldMage(p)&&p.classResource.elements.fire<2?-100:mark>t+p.gcd+a.cast?-100:(p.cd.heavy||0)<=t+2*p.gcd?40:18;
  case'dot':return (pvp?b.dot:s.bosses[p.v].dots[p.v])? -80:35+(mirrors?15:0);
  default:{
- let n=a.base*(k==='channel'?3:1)*(api.talentFactor?api.talentFactor(p,k,t):1)*p.runes.outgoing*(pvp?b.runes.incoming:1);
+ let n=a.base*(k==='channel'?3:1)*(api.talentFactor?api.talentFactor(p,k,t):1);
  if(k==='heavy'&&mark>t+a.cast)n*=1.25;
  if(p.buff>t+a.cast)n*=1.3;
  if(guard)n*=.4;

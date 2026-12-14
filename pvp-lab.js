@@ -1,30 +1,4 @@
 'use strict';
-// Compatibility for cached pre-rune HTML: initialize only if its script tag is missing.
-if(!window.CombatRunes){
-/* Rune coefficients match the 2013 rune effect table; 0 = empty slot. */
-window.CombatRunes=(function(){
-'use strict';
-const normalize=a=>Object.freeze(Array.from({length:3},(_,i)=>Math.max(0,Math.min(13,Math.round(Number(a?.[i])||0)))));
-function calculate(raw){
- const attack=normalize(raw?.attack),defense=normalize(raw?.defense);
- const outgoing=1+attack.reduce((s,n)=>s+n,0)/30;
- const incoming=1-defense.reduce((s,n)=>s+n/(3*(n+10)),0);
- return Object.freeze({attack,defense,outgoing,incoming});
-}
-const pct=n=>Math.floor(n*100+1e-8).toLocaleString('ru-RU')+'%';
-const exact=n=>(n*100).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
-function read(root){const get=k=>Array.from(root.querySelectorAll('[data-rune="'+k+'"]'),x=>Number(x.value));return {attack:get('attack'),defense:get('defense')};}
-function markup(v){
- const options=Array.from({length:14},(_,n)=>'<option value="'+n+'">'+(n===0?'—':n)+'</option>').join('');
- const group=(k,label)=>'<div class="rune-group '+k+'"><span>'+label+'</span><div class="rune-slots">'+Array.from({length:3},(_,i)=>'<select data-config data-rune="'+k+'" id="'+v+'rune'+k+i+'" aria-label="'+label+' · руна '+(i+1)+'">'+options+'</select>').join('')+'</div><small data-rune-effect="'+k+'">0%</small></div>';
- return '<div class="rune-panel" id="'+v+'runes"><div class="rune-heading">Руны <span>0–13</span></div>'+group('attack','Атака')+group('defense','Защита')+'</div>';
-}
-function render(root,r){const a=root.querySelector('[data-rune-effect="attack"]'),d=root.querySelector('[data-rune-effect="defense"]');a.textContent='+'+pct(r.outgoing-1);d.textContent='−'+pct(1-r.incoming);a.title='Исходящий урон и прямое лечение: +'+exact(r.outgoing-1);d.title='Входящий урон: −'+exact(1-r.incoming);}
-return {calculate,read,markup,render};
-})();
-
-}
-
 window.PvpLab = (function makeEngine(){
  const BUDGET=1000,DT=.1,LIMIT=240,cl=(n,a,b)=>Math.max(a,Math.min(b,n)),sum=o=>Object.values(o).reduce((a,b)=>a+b,0),round=n=>Math.round(n*10)/10;
  const defs={
@@ -63,7 +37,7 @@ window.PvpLab = (function makeEngine(){
  restore:{name:'Восстановление',icon:'↻',type:'Ресурс',cast:2,cd:25,cost:0,desc:'Возвращает 35% маны или 3 классовых заряда.'}
  };
  function rng(seed){let x=seed>>>0;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};}
- function player(v,c,seed){const p={...c.points},archetype=c.archetype==='physical'?'physical':'magic',energy=v==='old'&&archetype==='physical',hp=v==='old'?60000+400*p.hp:100000*(1+.0015*p.stamina),maxMana=v==='old'?(energy?100:5000+50*p.mana):5;return {v,p,archetype,energy,runes:window.CombatRunes.calculate(c.runes),classResource:R.initial(v,archetype,seed),auto:c.auto,aiMode:c.aiMode==='baseline'?'baseline':'tactical',aiNext:0,aiDecisions:0,aiLast:null,gcd:c.gcd,hp,maxHp:hp,mana:v==='old'?maxMana:0,maxMana,regen:v==='old'?(energy?25:50+.45*p.mana):0,rng:rng(seed),cd:{},ready:0,cast:null,freecastUntil:0,buff:0,guard:0,shield:0,shieldUntil:0,mirrors:0,mirrorDodges:0,knockdownUntil:0,burn:0,burnNext:0,stunned:0,resolve:0,damage:0,skillDamage:Object.fromEntries(Object.entries(skills).map(([k])=>[k,{damage:0,attempts:0,hits:0,misses:0,crits:0,uses:0,absorbed:0,healed:0}])),healed:0,taken:0,actions:0,completed:0,interrupted:0,events:0,misses:0,crits:0,moving:false,moves:0,moveTime:0,cancelledCasts:0,aoeDodges:0,aoeHits:0,log:[],visualEvents:[],visualSeq:0,hits:[],burst:0,end:null,queued:null,last:'Готов к бою'};}
+ function player(v,c,seed){const p={...c.points},archetype=c.archetype==='physical'?'physical':'magic',energy=v==='old'&&archetype==='physical',hp=v==='old'?60000+400*p.hp:100000*(1+.0015*p.stamina),maxMana=v==='old'?(energy?100:5000+50*p.mana):5;return {v,p,archetype,energy,classResource:R.initial(v,archetype,seed),auto:c.auto,aiMode:c.aiMode==='baseline'?'baseline':'tactical',aiNext:0,aiDecisions:0,aiLast:null,gcd:c.gcd,hp,maxHp:hp,mana:v==='old'?maxMana:0,maxMana,regen:v==='old'?(energy?25:50+.45*p.mana):0,rng:rng(seed),cd:{},ready:0,cast:null,freecastUntil:0,buff:0,guard:0,shield:0,shieldUntil:0,mirrors:0,mirrorDodges:0,knockdownUntil:0,burn:0,burnNext:0,stunned:0,resolve:0,damage:0,skillDamage:Object.fromEntries(Object.entries(skills).map(([k])=>[k,{damage:0,attempts:0,hits:0,misses:0,crits:0,uses:0,absorbed:0,healed:0}])),healed:0,taken:0,actions:0,completed:0,interrupted:0,events:0,misses:0,crits:0,moving:false,moves:0,moveTime:0,cancelledCasts:0,aoeDodges:0,aoeHits:0,log:[],visualEvents:[],visualSeq:0,hits:[],burst:0,end:null,queued:null,last:'Готов к бою'};}
  function resourceCost(p,a){return p.v==='new'?(a.spend||0):p.energy?(a.energyCost??Math.round(a.cost/25)):a.cost;}
  // Cast preparation is class-specific, not a damage specialization.
  const classCasts={"magic":{"weak":1.5,"dot":1.5,"buff":1.5,"debuff":1.5,"heavy":2},"physical":{"heavy":1}};
@@ -118,7 +92,7 @@ window.PvpLab = (function makeEngine(){
  function active(s,p){return !s.done&&p.hp>0&&target(s,p).hp>0;}
  function visual(s,p,k,msg,kind='effect',source=p){if(!s.visual||!p.visualEvents||source===p)return;p.visualEvents.push({id:++p.visualSeq,k,msg,kind,archetype:source.archetype,v:source.v});if(p.visualEvents.length>256)p.visualEvents.shift();}
  function log(s,p,msg){if(s.forecast)return;p.last=msg;p.log.unshift([s.t,msg]);if(p.log.length>60)p.log.pop();}
- function heal(s,p,n,life=false){const q=p.p;const scale=p.v==='old'?.6+.004*(p.archetype==='physical'?q.str:q.mind):life?1+.00362*q.vital:(1+.002725*q.master)*(1+.00362*q.vital)*(1+.0054*q.resolve*p.resolve);const amt=Math.min(p.maxHp-p.hp,Math.max(0,n*scale*(life?1:p.runes.outgoing)));p.hp+=amt;p.healed+=amt;if(amt>0){const key=life?'blood':'heal';const row=p.skillDamage[key]||(p.skillDamage[key]={damage:0,attempts:0,hits:0,misses:0,crits:0,uses:0,absorbed:0,healed:0});row.healed+=amt;visual(s,p,key,'+'+Math.round(amt).toLocaleString('ru-RU'),'heal');}return amt;}
+ function heal(s,p,n,life=false){const q=p.p;const scale=p.v==='old'?.6+.004*(p.archetype==='physical'?q.str:q.mind):life?1+.00362*q.vital:(1+.002725*q.master)*(1+.00362*q.vital)*(1+.0054*q.resolve*p.resolve);const amt=Math.min(p.maxHp-p.hp,Math.max(0,n*scale));p.hp+=amt;p.healed+=amt;if(amt>0){const key=life?'blood':'heal';const row=p.skillDamage[key]||(p.skillDamage[key]={damage:0,attempts:0,hits:0,misses:0,crits:0,uses:0,absorbed:0,healed:0});row.healed+=amt;visual(s,p,key,'+'+Math.round(amt).toLocaleString('ru-RU'),'heal');}return amt;}
  // Model approximation, not the recovered server formula from 4.0.
  function magicReduction(spirit,evade){return cl(.20+(evade-spirit)/400,0,.8);}
  function magicReflection(intu,resist=50){return cl(.10+(resist-intu*.5)/100,0,.7);}
@@ -128,7 +102,7 @@ window.PvpLab = (function makeEngine(){
      if(physical&&p.rng()<dodgeChance(p,b)){p.misses++;a.misses++;visual(s,b,k,'Уклонение','defense',p);log(s,p,skillFor(p,k).name+' · уклонение цели');log(s,b,'Уклонение');return;}
      n*=(.6+.004*power)*(physical?1-cl(.20+(50-pen)/200,0,.8):(1-magicReduction(q.spirit,d.evade))*(1-magicReflection(q.intu)));if(!physical&&magicReflection(q.intu)>0)result+=' · частичное отражение '+Math.round(magicReflection(q.intu)*100)+'%';const r=p.rng();if(r<crit){n*=2;p.crits++;a.crits++;result+=' · крит';}else if(r<crit+glance){n*=.5;result+=' · скользящий';}
    }else{n*=(1+.002725*q.master)*(1+.0054*q.resolve*p.resolve)*(1+.0039*q.brut*(1-b.hp/b.maxHp))*(1+(isHeavy?.0015*q.dom:0))/1.436*.8;if(b.hp/b.maxHp<.4)n*=1-cl(d.caution*.003213,0,.8);if(p.rng()<cl(.0022*q.luck,0,.8)){n*=1+.5*(1-cl(d.inst*.002625,0,2/3));p.crits++;a.crits++;result=' · крит';}p.resolve=cl(p.resolve+.12,0,1);b.resolve=cl(b.resolve+.15,0,1);}
-   if(p.buff>t)n*=1.3;if(k==='heavy'&&b.weakUntil[p.archetype]>t)n*=1.25;n*=p.runes.outgoing*b.runes.incoming;const guarded=b.guard>t;if(guarded){n*=.4;visual(s,b,k,'Поглощение','defense',p);}if(b.shieldUntil>t&&b.shield>0){const absorb=Math.min(n,b.shield);b.shield-=absorb;b.absorbed+=absorb;a.absorbed+=absorb;visual(s,b,k,'Поглощение','defense',p);n-=absorb;}
+   if(p.buff>t)n*=1.3;if(k==='heavy'&&b.weakUntil[p.archetype]>t)n*=1.25;const guarded=b.guard>t;if(guarded){n*=.4;visual(s,b,k,'Поглощение','defense',p);}if(b.shieldUntil>t&&b.shield>0){const absorb=Math.min(n,b.shield);b.shield-=absorb;b.absorbed+=absorb;a.absorbed+=absorb;visual(s,b,k,'Поглощение','defense',p);n-=absorb;}
    const amt=Math.min(b.hp,Math.max(0,n));b.hp-=amt;b.taken+=amt;p.damage+=amt;a.damage+=amt;a.hits++;if(amt>0)visual(s,b,k,Math.round(amt).toLocaleString('ru-RU'),guarded?(result.includes(' · крит')?'defcrit':'defdamage'):(result.includes(' · крит')?'crit':'damage'),p);p.hits.push([t,amt]);p.hits=p.hits.filter(x=>x[0]>t-5);p.burst=Math.max(p.burst,p.hits.reduce((acc,x)=>acc+x[1],0));
    if(p.v==='new'&&q.blood)heal(s,p,amt*cl(q.blood*.0001335,0,.3),true);
    log(s,p,skillFor(p,k).name+' · '+Math.round(amt).toLocaleString('ru-RU')+result);log(s,b,'Получено '+Math.round(amt).toLocaleString('ru-RU')+result);if(['weak','icebolt','lightningbolt'].includes(k))gain(s,p,'power');if(k==='heavy'||k==='instant')gain(s,p,'flow');
