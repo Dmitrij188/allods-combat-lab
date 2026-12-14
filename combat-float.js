@@ -19,7 +19,7 @@ function render(panel,p,E,left,key='hero'){
    const event=lane.queue.shift(),row=document.createElement('div');
    row.className='combat-float '+event.kind;
    const ico=document.createElement('span');ico.className='combat-float-icon';
-   if(E.skills[event.k]&&event.archetype&&window.SkillIcons)window.SkillIcons.set(ico,{archetype:event.archetype},event.k,E.skills[event.k].icon);else ico.textContent=event.k==='blood'?'✚':'⚔';
+   if(E.skills[event.k]&&event.archetype&&window.SkillIcons)window.SkillIcons.set(ico,{archetype:event.archetype,v:event.v},event.k,E.skills[event.k].icon);else ico.textContent=event.k==='blood'?'✚':'⚔';
    row.append(ico);
    if(event.msg){const label=document.createElement('span');label.textContent=event.msg;row.append(label);}
    lane.el.append(row);lane.last=performance.now();
