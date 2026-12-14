@@ -2,13 +2,14 @@
 window.CombatTooltip=(function(){
  function mount(getData){
   const tip=document.createElement('div');tip.id='combat-skill-tooltip';tip.role='tooltip';tip.hidden=true;
-  tip.style.cssText='position:fixed;z-index:10000;max-width:min(330px,calc(100vw - 20px));width:max-content;padding:12px;background:#151b25;border:1px solid #8e7956;border-radius:8px;box-shadow:0 6px 22px #0009;color:#eee;font:13px/1.45 system-ui,sans-serif;pointer-events:none;overflow-wrap:anywhere';
+  tip.style.cssText='position:fixed;z-index:10000;max-width:min(330px,calc(100vw - 20px));width:max-content;padding:12px;background:rgba(21,27,37,.78);border:1px solid #8e7956;border-radius:8px;box-shadow:0 6px 22px #0009;color:#eee;font:13px/1.45 system-ui,sans-serif;pointer-events:none;overflow-wrap:anywhere';
   document.body.append(tip);
-  let active=null,hold=null,pending=null,suppress=null,suppressUntil=0,mode='';
+  let active=null,hold=null,pending=null,suppress=null,suppressUntil=0,mode='',hoverTimer=null,hoverTarget=null;
   const el=(tag,str)=>{const n=document.createElement(tag);n.textContent=str;return n};
   const button=e=>e.target instanceof Element?e.target.closest('.skill'):null;
   function hide(){if(active)active.removeAttribute('aria-describedby');active=null;mode='';tip.hidden=true;}
-  function clear(){clearTimeout(hold);hold=null;pending=null;}
+  function clearHover(){clearTimeout(hoverTimer);hoverTimer=null;hoverTarget=null;}
+  function clear(){clearHover();clearTimeout(hold);hold=null;pending=null;}
   function place(b){
    const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
    const vw=document.documentElement.clientWidth,vh=window.innerHeight;
@@ -27,8 +28,8 @@ window.CombatTooltip=(function(){
    b.setAttribute('aria-describedby',tip.id);tip.hidden=false;place(b);
   }
   // Delegated hover works for both mouse and hover-capable pens.
-  document.addEventListener('pointerover',e=>{const b=button(e);if(!b||b.contains(e.relatedTarget)||e.pointerType==='touch'||e.buttons)return;clear();show(b,'hover');},true);
-  document.addEventListener('pointerout',e=>{const b=button(e);if(b===active&&mode==='hover'&&!b.contains(e.relatedTarget))hide();},true);
+  document.addEventListener('pointerover',e=>{const b=button(e);if(!b||b.contains(e.relatedTarget)||e.pointerType==='touch'||e.buttons)return;clear();hide();hoverTarget=b;hoverTimer=setTimeout(()=>{if(hoverTarget===b){hoverTimer=null;hoverTarget=null;show(b,'hover');}},3000);},true);
+  document.addEventListener('pointerout',e=>{const b=button(e);if(b&&!b.contains(e.relatedTarget)){if(b===hoverTarget)clearHover();if(b===active&&mode==='hover')hide();}},true);
   document.addEventListener('pointerdown',e=>{
    clear();suppress=null;
    const b=button(e);if(active&&active!==b)hide();
