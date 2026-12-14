@@ -60,7 +60,8 @@ function marker(o,color,symbol,name){
 function draw(){
  if(!g)return;ctx.drawImage(ground,0,0);
  if(route.length){ctx.strokeStyle='#f0d99caa';ctx.lineWidth=2;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo((g.x+.5)*T,(g.y+.5)*T);for(const p of route)ctx.lineTo((p.x+.5)*T,(p.y+.5)*T);ctx.stroke();ctx.setLineDash([]);}
- for(const n of D.npcs){let symbol=n.type==='quest'?'!':n.type==='shop'?'◈':'✚';if(n.type==='quest'&&g.quests[n.quest]?.done)symbol='·';else if(n.type==='quest'&&g.quests[n.quest]?.progress>=D.quests[n.quest].count)symbol='?';marker(n,n.type==='quest'?'#f3d16f':n.type==='shop'?'#8fdbcb':'#b2d8ab',symbol);}
+ for(const n of D.npcs){let symbol=n.type==='quest'?'!':n.type==='shop'?'◈':n.type==='delivery'?'✉':'✚';if(n.type==='quest'&&g.quests[n.quest]?.done)symbol='·';else if(n.type==='quest'&&g.quests[n.quest]?.progress>=D.quests[n.quest].count)symbol='?';marker(n,n.type==='quest'?'#f3d16f':n.type==='shop'?'#8fdbcb':'#b2d8ab',symbol);}
+ for(const n of D.nodes)if(G.alive(g,n))marker(n,'#b7df8b','✿');
  for(const e of D.enemies)if(G.alive(g,e))marker(e,e.kind==='boss'?'#edb177':e.kind==='duel'?'#b9b1e8':'#e9958f',e.kind==='boss'?'♛':enemyIcon(e),e.kind==='boss'?e.name:'');
  const x=(g.x+.5)*T,y=(g.y+.5)*T;ctx.fillStyle='#f9edb7';ctx.strokeStyle='#23343c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-12);ctx.lineTo(x+9,y);ctx.lineTo(x,y+12);ctx.lineTo(x-9,y);ctx.closePath();ctx.fill();ctx.stroke();label(G.hero(g).name,x,y-19,'#fff6d2',11);
 }
@@ -83,6 +84,8 @@ function interact(o){
  if(!near(o))return;stopWalk();dialogNPC=o;
  if(o.type==='quest'){const q=D.quests[o.quest],s=g.quests[o.quest];showDialog(o.name,'<h3>'+esc(q.name)+'</h3><p>'+esc(q.text)+'</p><p>Награда: '+q.xp+' опыта · '+q.gold+' золота · '+esc(D.items[q.item].name)+'</p>'+(s?.done?'Задание выполнено.':s?'<p>Прогресс '+s.progress+' / '+q.count+'</p>'+btn('turnin',o.quest,'Получить награду',s.progress<q.count):btn('accept',o.quest,'Принять задание')));}
  else if(o.type==='shop'){showDialog(o.name,'<p>Твоё золото: '+g.gold+'</p><div class="shop-grid">'+o.stock.map(id=>'<div class="item">'+itemText(id)+'<small>'+D.items[id].price+' золота'+(D.items[id].level?' · уровень '+D.items[id].level:'')+'</small>'+btn('buy',id,'Купить',g.gold<D.items[id].price)+'</div>').join('')+'</div><h3>Продать из сумки</h3>'+Object.entries(g.inventory).map(([id,n])=>'<div class="item">'+itemText(id)+'<small>'+n+' шт. · '+Math.floor(D.items[id].price/2)+' золота</small>'+btn('sell',id,'Продать')+'</div>').join(''));}
+ else if(o.type==='gather'){if(G.alive(g,o)){G.gather(g,o);renderHero();draw();save();}dialogNPC=null;}
+ else if(o.type==='delivery')showDialog(o.name,g.quests.delivery&&!g.quests.delivery.done?'<p>Письмо от посыльного Тима? Отлично.</p>'+btn('deliver',o.id,'Передать письмо'):'<p>Приветствую путника!</p>');
  else if(o.type==='heal')showDialog(o.name,'<p>Полностью восстановить здоровье и ресурсы за 8 золота.</p>'+btn('heal',o.id,'Восстановиться',g.gold<8));
  else if(G.alive(g,o))showDialog(o.name,'<p>Уровень '+o.level+' · '+(o.kind==='duel'?'Дуэль с AI-персонажем':o.kind==='boss'?'Босс':'Монстр')+'</p><p>Награда: '+o.xp+' опыта · '+o.gold+' золота</p>'+btn('fight',o.id,'Вступить в бой'));
 }
@@ -111,13 +114,13 @@ $('continue').hidden=!g;$('continue').onclick=()=>start(null);
 $('hero-choices').onclick=e=>{const h=e.target.closest('[data-hero]');if(h&&(!g||confirm('Начать заново? Предыдущее приключение будет заменено.')))start(h.dataset.hero);};
 $('restart').onclick=()=>{if(combat)return;if(confirm('Начать новую игру? Текущее сохранение будет удалено.')){stopWalk();G.clear();g=null;$('continue').hidden=true;$('game').hidden=true;$('chooser').hidden=false;}};
 $('close-dialog').onclick=closeDialog;$('center').onclick=center;
-canvas.addEventListener('click',e=>{if(!g)return;const r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*D.W/r.width),y=Math.floor((e.clientY-r.top)*D.H/r.height);const o=[...D.npcs,...D.enemies.filter(e=>G.alive(g,e))].find(o=>o.x===x&&o.y===y);walk({x,y},o||null);});
+canvas.addEventListener('click',e=>{if(!g)return;const r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*D.W/r.width),y=Math.floor((e.clientY-r.top)*D.H/r.height);const o=[...D.npcs,...D.nodes.filter(e=>G.alive(g,e)),...D.enemies.filter(e=>G.alive(g,e))].find(o=>o.x===x&&o.y===y);walk({x,y},o||null);});
 document.addEventListener('keydown',e=>{if(!g||combat||!$('dialog').hidden||!$('chooser').hidden||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;const dirs={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};const p=dirs[e.key];if(p){e.preventDefault();walk({x:g.x+p[0],y:g.y+p[1]});}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.tab&&g){tab=b.dataset.tab;renderHero();}if(b.dataset.dir&&g){const [x,y]=b.dataset.dir.split(',').map(Number);walk({x:g.x+x,y:g.y+y});}
  if(b.dataset.skill&&combat&&!combat.s.done){combat.E.use(combat.s,combat.p,b.dataset.skill);renderBattle();return;}
  const a=b.dataset.action,id=b.dataset.id;if(!a||!g||combat)return;const npc=dialogNPC;
  if(a==='fight'){const enemy=D.enemies.find(x=>x.id===id);if(enemy)beginBattle(enemy);return;}
- if(a==='equip')G.equip(g,id);else if(a==='unequip')G.unequip(g,id);else if(a==='potion')G.potion(g);else if(a==='buy'&&npc?.type==='shop'&&npc.stock.includes(id))G.buy(g,id);else if(a==='sell'&&npc?.type==='shop')G.sell(g,id);else if(a==='heal'&&npc?.type==='heal')G.heal(g);else if(a==='accept'&&npc?.quest===id)G.accept(g,id);else if(a==='turnin'&&npc?.quest===id)G.turnIn(g,id);
+ if(a==='equip')G.equip(g,id);else if(a==='unequip')G.unequip(g,id);else if(a==='potion')G.potion(g);else if(a==='buy'&&npc?.type==='shop'&&npc.stock.includes(id))G.buy(g,id);else if(a==='sell'&&npc?.type==='shop')G.sell(g,id);else if(a==='heal'&&npc?.type==='heal')G.heal(g);else if(a==='deliver'&&npc?.type==='delivery')G.deliver(g,npc);else if(a==='accept'&&npc?.quest===id)G.accept(g,id);else if(a==='turnin'&&npc?.quest===id)G.turnIn(g,id);
  renderHero();draw();save();if(npc&&near(npc))interact(npc);
 });
 $('battle-auto').onchange=()=>{if(combat)combat.p.auto=$('battle-auto').checked;};
